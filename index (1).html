@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1418">
+<title>Air Gun Power Log</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<style>
+:root{--bg:#0f1418;--card:#1a2228;--line:#2c3840;--text:#e8eef2;--muted:#9aa8b2;--accent:#3fb6ff;--ok:#2ecc71;--warn:#f1c40f;--bad:#e74c3c}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:16px}
+header{padding:14px 16px;border-bottom:1px solid var(--line);text-align:center}
+h1{font-size:1.25rem;margin:0}
+h2{font-size:1.05rem;margin:0 0 8px}
+nav{display:flex;gap:8px;padding:10px 16px;max-width:760px;margin:0 auto}
+nav button{flex:1}
+main{padding:0 16px 40px;max-width:760px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+label{display:block;font-size:.9rem;color:var(--muted);margin:12px 0 4px}
+input,select,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#0c1013;color:var(--text);font-size:16px;font-family:inherit}
+textarea{min-height:80px}
+button{padding:12px 16px;border-radius:8px;border:1px solid var(--line);background:#24303a;color:var(--text);font-size:16px;cursor:pointer}
+button.primary,nav button.active{background:var(--accent);color:#00131f;border-color:var(--accent);font-weight:600}
+button.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
+button.small{padding:6px 10px;font-size:.85rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.result{font-size:2.2rem;font-weight:700;margin-top:8px}
+.badge{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:600;font-size:.9rem}
+.ok{background:rgba(46,204,113,.15);color:var(--ok)}
+.warn{background:rgba(241,196,15,.15);color:var(--warn)}
+.bad{background:rgba(231,76,60,.15);color:var(--bad)}
+.muted{color:var(--muted);font-size:.9rem}
+.list-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0;cursor:pointer}
+.list-item:hover{border-color:var(--accent)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.details td:first-child{color:var(--muted);width:40%}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hidden{display:none !important}
+.notice{background:rgba(241,196,15,.12);color:var(--warn);padding:10px;border-radius:8px;margin-top:10px;font-size:.9rem}
+footer{max-width:760px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:.8rem}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>Air Gun Power Log</h1></header>
+<nav>
+  <button id="tabCalc" class="active">Calculator</button>
+  <button id="tabGuns">My Guns</button>
+</nav>
+<main>
+  <div id="storageWarn" class="notice hidden">Your browser is blocking storage, so guns and readings may not be saved. Use Export backup often.</div>
+  <section id="calcView">
+    <div class="card">
+      <label for="cType">Gun type</label>
+      <select id="cType">
+        <option value="rifle">Air rifle (12 ft-lb limit)</option>
+        <option value="pistol">Air pistol (6 ft-lb limit)</option>
+        <option value="fac">FAC-rated (no limit check)</option>
+      </select>
+      <div class="row">
+        <div><label for="cFps">Speed (fps)</label><input id="cFps" inputmode="decimal" placeholder="e.g. 790"></div>
+        <div><label for="cGr">Pellet weight (grains)</label><input id="cGr" inputmode="decimal" placeholder="e.g. 8.44"></div>
+      </div>
+      <div id="cOut"></div>
+      <div id="cSave" class="hidden">
+        <label for="cGun">Save this reading to a gun</label>
+        <select id="cGun"></select>
+        <div class="actions"><button class="primary" id="cSaveBtn">Save reading</button></div>
+      </div>
+    </div>
+    <div class="card muted">Formula: ft-lb = grains × fps² ÷ 450,240. 1 ft-lb = 1.356 joules. Pellet tins usually give weight in grains. If yours shows grams, multiply by 15.432.</div>
+  </section>
+  <section id="gunsView" class="hidden"></section>
+</main>
+<footer>This is a guide only. Chronograph readings vary between shots and devices. Keeping your gun within the law is your responsibility. If in doubt, have it tested by a registered firearms dealer or your club.</footer>
+
+<script>
+const KEY = 'airgunlog.v1';
+const FPE_CONST = 450240;
+const J_PER_FTLB = 1.35582;
+const LIMITS = { rifle: 12, pistol: 6, fac: null };
+const TYPE_SHORT = { rifle: 'Air rifle', pistol: 'Air pistol', fac: 'FAC-rated' };
+const CLOSE_MARGIN = 0.5;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today = () => new Date().toLocaleDateString('en-CA');
+const ukDate = d => { const x = new Date(d + 'T00:00:00'); return isNaN(x) ? esc(d) : x.toLocaleDateString('en-GB'); };
+
+function fpe(fps, gr) { return gr * fps * fps / FPE_CONST; }
+function maxFps(limit, gr) { return Math.sqrt(limit * FPE_CONST / gr); }
+
+function num(v) {
+  v = String(v ?? '').trim().replace(',', '.');
+  if (v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function sanity(fps, gr) {
+  const w = [];
+  if (fps < 100 || fps > 1500) w.push('That speed looks unusual. Check the chrono reading.');
+  if (gr < 3 || gr > 60) w.push('That pellet weight looks unusual. Check it is in grains, not grams.');
+  return w;
+}
+
+function status(e, type) {
+  const lim = LIMITS[type];
+  if (lim == null) return { cls: 'ok', text: 'FAC-rated: no limit check' };
+  if (e > lim) return { cls: 'bad', text: 'OVER the ' + lim + ' ft-lb limit' };
+  if (e > lim - CLOSE_MARGIN) return { cls: 'warn', text: 'Legal, but close to the ' + lim + ' ft-lb limit' };
+  return { cls: 'ok', text: 'Under the ' + lim + ' ft-lb limit' };
+}
+
+function stats(s, type) {
+  const sh = s.shots, n = sh.length;
+  const min = Math.min(...sh), max = Math.max(...sh);
+  const avg = sh.reduce((a, b) => a + b, 0) / n;
+  const sd = n > 1 ? Math.sqrt(sh.reduce((a, b) => a + (b - avg) ** 2, 0) / (n - 1)) : 0;
+  const maxE = fpe(max, s.weight);
+  return { n, min, max, avg, es: max - min, sd, maxE, status: status(maxE, type) };
+}
+
+/* ---------- storage ---------- */
+function cleanData(d) {
+  if (!d || !Array.isArray(d.guns)) return null;
+  const guns = [];
+  for (const g of d.guns) {
+    if (!g || typeof g !== 'object' || !String(g.name || '').trim()) continue;
+    const type = Object.prototype.hasOwnProperty.call(LIMITS, g.type) ? g.type : 'rifle';
+    const sessions = (Array.isArray(g.sessions) ? g.sessions : []).map(s => {
+      const shots = (Array.isArray(s && s.shots) ? s.shots : []).map(Number).filter(x => Number.isFinite(x) && x > 0);
+      const weight = Number(s && s.weight);
+      if (!shots.length || !Number.isFinite(weight) || weight <= 0) return null;
+      return { id: String(s.id || uid()), date: String(s.date || today()), pellet: String(s.pellet || ''), weight, shots, notes: String(s.notes || '') };
+    }).filter(Boolean);
+    guns.push({
+      id: String(g.id || uid()), name: String(g.name).trim(), type,
+      calibre: String(g.calibre || ''), power: String(g.power || ''), pellet: String(g.pellet || ''),
+      pelletWeight: num(g.pelletWeight) ?? '', scope: String(g.scope || ''), moderator: String(g.moderator || ''),
+      serial: String(g.serial || ''), notes: String(g.notes || ''), sessions
+    });
+  }
+  return { guns };
+}
+
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { $('storageWarn').classList.remove('hidden'); return { guns: [] }; }
+  if (!raw) return { guns: [] };
+  try {
+    const d = cleanData(JSON.parse(raw));
+    if (d) return d;
+    throw new Error('bad shape');
+  } catch (e) {
+    try { localStorage.setItem(KEY + '.damaged.' + Date.now(), raw); } catch (_) {}
+    alert('Your saved data could not be read. A copy has been kept, and the app will start empty. If you have a backup file, use Import backup.');
+    return { guns: [] };
+  }
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
+  catch (e) { $('storageWarn').classList.remove('hidden'); alert('Could not save on this device. Use Export backup to keep your data.'); return false; }
+}
+
+let data = load();
+let view = 'list', currentId = null, editId = null;
+const gunById = id => data.guns.find(g => g.id === id);
+
+/* ---------- tabs ---------- */
+function showTab(t) {
+  $('calcView').classList.toggle('hidden', t !== 'calc');
+  $('gunsView').classList.toggle('hidden', t === 'calc');
+  $('tabCalc').classList.toggle('active', t === 'calc');
+  $('tabGuns').classList.toggle('active', t !== 'calc');
+  if (t === 'calc') { refreshGunSelect(); calc(); }
+  else { view = 'list'; renderGuns(); }
+  window.scrollTo(0, 0);
+}
+$('tabCalc').onclick = () => showTab('calc');
+$('tabGuns').onclick = () => showTab('guns');
+
+/* ---------- calculator ---------- */
+function refreshGunSelect() {
+  $('cGun').innerHTML = data.guns.map(g => '<option value="' + esc(g.id) + '">' + esc(g.name) + ' (' + TYPE_SHORT[g.type] + ')</option>').join('');
+}
+
+function calc() {
+  const fps = num($('cFps').value), gr = num($('cGr').value), type = $('cType').value;
+  const out = $('cOut');
+  if (fps == null || gr == null) {
+    out.innerHTML = '<p class="muted">Enter the speed and pellet weight to see the power.</p>';
+    $('cSave').classList.add('hidden');
+    return;
+  }
+  const e = fpe(fps, gr), st = status(e, type), lim = LIMITS[type];
+  out.innerHTML =
+    '<div class="result">' + e.toFixed(2) + ' ft-lb</div>' +
+    '<div class="muted">' + (e * J_PER_FTLB).toFixed(2) + ' joules</div>' +
+    '<p><span class="badge ' + st.cls + '">' + st.text + '</span></p>' +
+    (lim ? '<p class="muted">With this pellet, up to ' + Math.floor(maxFps(lim, gr)) + ' fps stays under ' + lim + ' ft-lb.</p>' : '') +
+    sanity(fps, gr).map(w => '<div class="notice">' + w + '</div>').join('');
+  $('cSave').classList.toggle('hidden', data.guns.length === 0);
+}
+['cFps', 'cGr', 'cType'].forEach(id => { $(id).addEventListener('input', calc); $(id).addEventListener('change', calc); });
+
+$('cSaveBtn').onclick = () => {
+  const g = gunById($('cGun').value);
+  const fps = num($('cFps').value), gr = num($('cGr').value);
+  if (!g || fps == null || gr == null) return;
+  g.sessions.push({ id: uid(), date: today(), pellet: g.pellet, weight: gr, shots: [fps], notes: 'From calculator' });
+  if (save()) alert('Reading saved to ' + g.name + '.');
+};
+
+/* ---------- guns ---------- */
+const FIELDS = [
+  ['name', 'Name / model *', 'e.g. BSA R10 Mk2'],
+  ['calibre', 'Calibre / bore', 'e.g. .177', 'calList'],
+  ['power', 'Power source', 'e.g. PCP', 'powerList'],
+  ['pellet', 'Pellet used', 'e.g. JSB Exact'],
+  ['pelletWeight', 'Pellet weight (grains)', 'e.g. 8.44'],
+  ['scope', 'Scope', 'e.g. Hawke Vantage 3-9x40'],
+  ['moderator', 'Moderator / silencer', ''],
+  ['serial', 'Serial number', ''],
+  ['notes', 'Other notes', '', null, true]
+];
+
+const byDateDesc = (a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
+function lastSession(g) { return g.sessions.length ? g.sessions.slice().sort(byDateDesc)[0] : null; }
+
+function renderGuns() {
+  const v = $('gunsView');
+  if (view === 'form') return renderForm(v);
+  if (view === 'gun' && gunById(currentId)) return renderGun(v);
+  view = 'list';
+  const items = data.guns.map(g => {
+    const last = lastSession(g), s = last ? stats(last, g.type) : null;
+    return '<div class="list-item" data-open="' + esc(g.id) + '"><div><strong>' + esc(g.name) + '</strong><div class="muted">' +
+      TYPE_SHORT[g.type] + (g.calibre ? ' · ' + esc(g.calibre) : '') + '</div></div>' +
+      (s ? '<span class="badge ' + s.status.cls + '">' + s.maxE.toFixed(2) + ' ft-lb</span>' : '<span class="muted">No readings</span>') + '</div>';
+  }).join('');
+  v.innerHTML =
+    '<div class="card"><button class="primary" id="addGun">+ Add a gun</button>' +
+    (items || '<p class="muted">No guns yet. Tap "Add a gun" to start.</p>') + '</div>' +
+    '<div class="card"><h2>Backup</h2><p class="muted">Your data is stored on this device only. Export a backup regularly, and use Import to move it to another device.</p>' +
+    '<div class="actions"><button id="exportBtn">Export backup</button><button id="importBtn">Import backup</button>' +
+    '<input type="file" id="importFile" accept=".json,application/json" class="hidden"></div></div>';
+  $('addGun').onclick = () => { editId = null; view = 'form'; renderGuns(); };
+  v.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { currentId = el.dataset.open; view = 'gun'; renderGuns(); window.scrollTo(0, 0); });
+  $('exportBtn').onclick = exportData;
+  $('importBtn').onclick = () => $('importFile').click();
+  $('importFile').onchange = importData;
+}
+
+function renderForm(v) {
+  const g = editId ? gunById(editId) : null;
+  const val = k => esc(g ? g[k] : '');
+  v.innerHTML =
+    '<div class="card"><h2>' + (g ? 'Edit gun' : 'Add a gun') + '</h2>' +
+    '<label for="f_type">Gun type</label><select id="f_type">' +
+    Object.keys(LIMITS).map(t => '<option value="' + t + '"' + (g && g.type === t ? ' selected' : '') + '>' + TYPE_SHORT[t] + (LIMITS[t] ? ' (' + LIMITS[t] + ' ft-lb limit)' : ' (no limit check)') + '</option>').join('') +
+    '</select>' +
+    FIELDS.map(([k, label, ph, list, area]) =>
+      '<label for="f_' + k + '">' + label + '</label>' +
+      (area ? '<textarea id="f_' + k + '" placeholder="' + ph + '">' + val(k) + '</textarea>'
+            : '<input id="f_' + k + '" value="' + val(k) + '" placeholder="' + ph + '"' + (list ? ' list="' + list + '"' : '') + (k === 'pelletWeight' ? ' inputmode="decimal"' : '') + '>')
+    ).join('') +
+    '<datalist id="calList"><option value=".177 (4.5mm)"><option value=".22 (5.5mm)"><option value=".25 (6.35mm)"><option value=".30 (7.62mm)"></datalist>' +
+    '<datalist id="powerList"><option value="Spring"><option value="Gas ram"><option value="PCP"><option value="CO2"><option value="Multi-pump"></datalist>' +
+    '<div class="actions"><button class="primary" id="f_save">Save gun</button><button id="f_cancel">Cancel</button></div></div>';
+  $('f_cancel').onclick = () => { view = g ? 'gun' : 'list'; renderGuns(); };
+  $('f_save').onclick = () => {
+    const name = $('f_name').value.trim();
+    if (!name) { alert('Please enter a name for the gun.'); $('f_name').focus(); return; }
+    const pwRaw = $('f_pelletWeight').value.trim();
+    const pw = num(pwRaw);
+    if (pwRaw && pw == null) { alert('Pellet weight must be a number in grains, e.g. 8.44'); $('f_pelletWeight').focus(); return; }
+    const rec = g || { id: uid(), sessions: [] };
+    rec.type = $('f_type').value;
+    FIELDS.forEach(([k]) => { rec[k] = $('f_' + k).value.trim(); });
+    rec.name = name;
+    rec.pelletWeight = pw ?? '';
+    if (!g) data.guns.push(rec);
+    if (save()) { currentId = rec.id; view = 'gun'; renderGuns(); window.scrollTo(0, 0); }
+  };
+}
+
+function parseShots() {
+  const parts = $('s_shots').value.split(/[\s,;]+/).filter(Boolean);
+  const shots = [], bad = [];
+  parts.forEach(p => { const n = Number(p); if (Number.isFinite(n) && n > 0) shots.push(n); else bad.push(p); });
+  return { shots, bad };
+}
+
+function renderGun(v) {
+  const g = gunById(currentId);
+  const rows = [['Type', TYPE_SHORT[g.type] + (LIMITS[g.type] ? ' (' + LIMITS[g.type] + ' ft-lb limit)' : '')]]
+    .concat(FIELDS.filter(([k]) => k !== 'name' && g[k] !== '' && g[k] != null).map(([k, label]) => [label.replace(' *', ''), g[k]]));
+  const sRows = g.sessions.slice().sort(byDateDesc).map(s => {
+    const st = stats(s, g.type);
+    return '<tr><td>' + ukDate(s.date) + '</td><td>' + esc(s.pellet || '-') + '<br><span class="muted">' + s.weight + ' gr</span></td>' +
+      '<td>' + st.n + '</td><td>' + st.avg.toFixed(0) + '</td><td>' + st.max.toFixed(0) + '</td>' +
+      '<td>' + st.es.toFixed(0) + ' / ' + st.sd.toFixed(1) + '</td>' +
+      '<td><span class="badge ' + st.status.cls + '">' + st.maxE.toFixed(2) + '</span></td>' +
+      '<td><button class="small danger" data-del="' + esc(s.id) + '">Delete</button></td></tr>' +
+      '<tr><td colspan="8" class="muted">' + (s.notes ? 'Note: ' + esc(s.notes) + ' · ' : '') + 'Shots: ' + s.shots.join(', ') + '</td></tr>';
+  }).join('');
+  v.innerHTML =
+    '<div class="actions" style="margin-top:12px"><button id="back">← All guns</button></div>' +
+    '<div class="card"><h2>' + esc(g.name) + '</h2><table class="details">' +
+    rows.map(([a, b]) => '<tr><td>' + esc(a) + '</td><td>' + esc(b) + '</td></tr>').join('') + '</table>' +
+    '<div class="actions"><button id="edit">Edit details</button><button class="danger" id="delGun">Delete gun</button></div></div>' +
+    '<div class="card"><h2>Record a chrono reading</h2>' +
+    '<div class="row"><div><label for="s_date">Date</label><input type="date" id="s_date" value="' + today() + '"></div>' +
+    '<div><label for="s_weight">Pellet weight (grains)</label><input id="s_weight" inputmode="decimal" value="' + esc(g.pelletWeight) + '"></div></div>' +
+    '<label for="s_pellet">Pellet</label><input id="s_pellet" value="' + esc(g.pellet) + '">' +
+    '<label for="s_shots">Shot speeds in fps (separate with spaces, commas or new lines)</label>' +
+    '<textarea id="s_shots" placeholder="e.g. 782 786 779 790 784"></textarea>' +
+    '<label for="s_notes">Notes (optional)</label><input id="s_notes" placeholder="e.g. after new seals, 18°C">' +
+    '<div id="s_preview"></div>' +
+    '<div class="actions"><button class="primary" id="s_save">Save reading</button></div></div>' +
+    '<div class="card"><h2>Reading history</h2>' +
+    (sRows ? '<div class="scroll"><table><tr><th>Date</th><th>Pellet</th><th>Shots</th><th>Avg fps</th><th>Max fps</th><th>Spread / SD</th><th>Max ft-lb</th><th></th></tr>' + sRows + '</table></div>' +
+             '<p class="muted">Legal status uses the highest shot in each reading.</p>'
+           : '<p class="muted">No readings yet.</p>') + '</div>';
+
+  $('back').onclick = () => { view = 'list'; renderGuns(); };
+  $('edit').onclick = () => { editId = g.id; view = 'form'; renderGuns(); };
+  $('delGun').onclick = () => {
+    if (!confirm('Delete ' + g.name + ' and all its readings? This cannot be undone.')) return;
+    data.guns = data.guns.filter(x => x.id !== g.id);
+    save(); view = 'list'; renderGuns();
+  };
+
+  const preview = () => {
+    const w = num($('s_weight').value), { shots, bad } = parseShots(), p = $('s_preview');
+    if (!shots.length || w == null) { p.innerHTML = bad.length ? '<div class="notice">Not a number: ' + esc(bad.join(' ')) + '</div>' : ''; return; }
+    const st = stats({ shots, weight: w }, g.type);
+    p.innerHTML = '<p>' + st.n + ' shot(s) · average ' + st.avg.toFixed(0) + ' fps · highest ' + st.max.toFixed(0) + ' fps = <strong>' + st.maxE.toFixed(2) + ' ft-lb</strong></p>' +
+      '<p><span class="badge ' + st.status.cls + '">' + st.status.text + '</span></p>' +
+      (bad.length ? '<div class="notice">These will be ignored because they are not numbers: ' + esc(bad.join(' ')) + '</div>' : '') +
+      sanity(st.max, w).map(x => '<div class="notice">' + x + '</div>').join('');
+  };
+  ['s_weight', 's_shots'].forEach(id => $(id).addEventListener('input', preview));
+
+  $('s_save').onclick = () => {
+    const w = num($('s_weight').value);
+    if (w == null) { alert('Enter the pellet weight in grains, e.g. 8.44'); $('s_weight').focus(); return; }
+    const { shots, bad } = parseShots();
+    if (!shots.length) { alert('Enter at least one shot speed in fps.'); $('s_shots').focus(); return; }
+    if (bad.length && !confirm('These entries are not numbers and will be ignored: ' + bad.join(' ') + '\n\nSave the rest?')) return;
+    g.sessions.push({ id: uid(), date: $('s_date').value || today(), pellet: $('s_pellet').value.trim(), weight: w, shots, notes: $('s_notes').value.trim() });
+    if (save()) renderGuns();
+  };
+
+  v.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    if (!confirm('Delete this reading?')) return;
+    g.sessions = g.sessions.filter(s => s.id !== b.dataset.del);
+    save(); renderGuns();
+  });
+}
+
+/* ---------- backup ---------- */
+function exportData() {
+  const text = JSON.stringify({ app: 'airgunlog', version: 1, exported: new Date().toISOString(), guns: data.guns }, null, 2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = 'airgun-backup-' + today() + '.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function importData(e) {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    let d = null;
+    try { d = cleanData(JSON.parse(r.result)); } catch (_) {}
+    if (!d) { alert('That file is not a valid Air Gun Power Log backup. Nothing was changed.'); return; }
+    if (!confirm('Replace your current ' + data.guns.length + ' gun(s) with the ' + d.guns.length + ' gun(s) in this backup?')) return;
+    try { localStorage.setItem(KEY + '.beforeImport', JSON.stringify(data)); } catch (_) {}
+    data = d;
+    if (save()) { view = 'list'; renderGuns(); alert('Backup imported.'); }
+  };
+  r.onerror = () => alert('Could not read that file.');
+  r.readAsText(f);
+}
+
+/* ---------- start ---------- */
+refreshGunSelect();
+calc();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
