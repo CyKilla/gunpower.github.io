@@ -1,813 +1,306 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en-GB">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f1418">
 <title>Air Gun Power Log</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-:root{--bg:#0f1418;--card:#1a2228;--line:#2c3840;--text:#e8eef2;--muted:#9aa8b2;--accent:#3fb6ff;--ok:#2ecc71;--warn:#f1c40f;--bad:#e74c3c}
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:16px}
-a{color:var(--accent)}
-header{padding:14px 16px;border-bottom:1px solid var(--line);text-align:center}
-h1{font-size:1.25rem;margin:0}
-h2{font-size:1.05rem;margin:0 0 8px}
-nav{display:flex;gap:8px;padding:10px 16px;max-width:900px;margin:0 auto}
-nav button{flex:1;padding:12px 6px}
-main{padding:0 16px 40px;max-width:900px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
-label{display:block;font-size:.9rem;color:var(--muted);margin:12px 0 4px}
-input,select,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#0c1013;color:var(--text);font-size:16px;font-family:inherit}
-input[type=checkbox]{width:auto}
-textarea{min-height:80px}
-button,a.btn{display:inline-block;padding:12px 16px;border-radius:8px;border:1px solid var(--line);background:#24303a;color:var(--text);font-size:16px;cursor:pointer;text-decoration:none;font-family:inherit}
-button:disabled{opacity:.5;cursor:not-allowed}
-button.primary,nav button.active{background:var(--accent);color:#00131f;border-color:var(--accent);font-weight:600}
-button.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
-button.small{padding:6px 10px;font-size:.85rem}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-.result{font-size:2.2rem;font-weight:700;margin-top:8px}
-.badge{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:600;font-size:.9rem;white-space:nowrap}
-.ok{background:rgba(46,204,113,.15);color:var(--ok)}
-.warn{background:rgba(241,196,15,.15);color:var(--warn)}
-.bad{background:rgba(231,76,60,.15);color:var(--bad)}
-.muted{color:var(--muted);font-size:.9rem}
-.list-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0;cursor:pointer}
-.list-item:hover{border-color:var(--accent)}
-.session{padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0}
-.session-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:.9rem}
-th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--muted);font-weight:600}
-.details td:first-child{color:var(--muted);width:40%}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.hidden{display:none!important}
-.notice{background:rgba(241,196,15,.12);color:var(--warn);padding:10px;border-radius:8px;margin-top:10px;font-size:.9rem}
-footer{max-width:900px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:.8rem}
-.photo{width:100%;max-height:320px;object-fit:cover;border-radius:10px;border:1px solid var(--line);margin-top:10px;display:block}
-.thumb{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}
-.gunhead{display:flex;gap:10px;align-items:center}
-.photo-open{display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
-.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:10px}
-.tile{position:relative}
-.tile img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;cursor:zoom-in}
-.tile .rm{position:absolute;top:4px;right:4px;padding:4px 9px;background:rgba(0,0,0,.75);border-color:transparent}
-.tile .mk{position:absolute;left:4px;bottom:4px;padding:3px 7px;font-size:.75rem;background:rgba(0,0,0,.75);border-color:transparent}
-.tile .main-tag{position:absolute;left:4px;bottom:4px;background:var(--accent);color:#00131f;font-size:.75rem;font-weight:700;padding:3px 8px;border-radius:999px}
-.strip{display:flex;gap:8px;overflow-x:auto;margin-top:8px;padding-bottom:4px}
-.strip button{padding:0;border:2px solid transparent;background:none;flex:none;cursor:zoom-in}
-.strip button:hover{border-color:var(--accent)}
-.strip img{width:64px;height:64px;object-fit:cover;border-radius:6px;display:block}
-.map{height:280px;border-radius:10px;border:1px solid var(--line);margin-top:10px;background:#0c1013;overflow:hidden}
-.signature-canvas{display:block;width:100%;height:150px;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none}
-#photoViewer{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center;padding:16px;touch-action:pan-y}
-#photoViewer[hidden]{display:none}
-#photoViewer img{max-width:100%;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);object-fit:contain;user-select:none;-webkit-user-select:none}
-#photoViewerClose{position:absolute;top:16px;right:16px}
-.pv-nav{position:absolute;top:50%;transform:translateY(-50%);font-size:2rem;line-height:1;padding:8px 16px;background:rgba(36,48,58,.85)}
-#photoPrev{left:8px}
-#photoNext{right:8px}
-#photoCount{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:var(--muted);font-size:.95rem}
-#printArea{display:none}
-@media(max-width:650px){.row{grid-template-columns:1fr}nav{gap:5px;padding-left:8px;padding-right:8px}nav button{font-size:.86rem;padding:10px 3px}}
-@media print{
-  body>*{display:none!important}
-  #printArea{display:block!important;background:#fff!important;color:#000!important;padding:15mm!important}
-  #printArea pre{white-space:pre-wrap;font:inherit}
-  #printArea img{max-width:280px;height:auto}
-  @page{margin:18mm}
-}
+:root{color-scheme:dark;--bg:#0f1418;--card:#1a2228;--line:#394854;--fg:#e8eef2;--muted:#adbbc5;--accent:#64c4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
+header,nav,main,footer{max-width:900px;margin:auto;padding:12px 16px}header{text-align:center}h1{font-size:1.4rem;margin:.5em 0}h2{font-size:1.2rem;margin:0 0 10px}h3{font-size:1.05rem}
+nav,.actions,.strip{display:flex;gap:8px;flex-wrap:wrap}.actions{margin:12px 0 4px}nav button{flex:1}
+button,.btn,summary{cursor:pointer}button,.btn{font:inherit;color:inherit;background:#23323d;border:1px solid var(--line);border-radius:8px;padding:9px 13px;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--accent)}button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}.primary,[aria-current=page]{background:var(--accent);color:#062236;font-weight:650}
+.danger{color:#ffaba4}.card,details.entry{background:var(--card);padding:16px;border:1px solid var(--line);border-radius:12px;margin:12px 0}
+label{display:block;margin:10px 0;color:var(--muted)}input:not([type=checkbox]),textarea,select{display:block;width:100%;margin-top:4px;padding:10px;background:#10171c;color:var(--fg);border:1px solid var(--line);border-radius:7px;font:inherit}
+textarea{min-height:75px}.muted,footer,small{color:var(--muted)}.row,.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}dt{color:var(--muted)}dd{margin:0 0 9px;white-space:pre-wrap;overflow-wrap:anywhere}
+.map{height:280px;background:#10171c;border-radius:8px}.sign{display:block;width:100%;height:150px;background:white;touch-action:none;border-radius:7px}
+.signature{display:block;max-width:min(100%,300px);background:white}.strip img{width:78px;height:78px;object-fit:cover}.hero{width:100%;max-height:320px;object-fit:contain}
+dialog{width:min(96vw,900px);background:var(--bg);color:var(--fg);border:1px solid var(--line)}dialog img{width:100%;height:65vh;object-fit:contain}
+#feedback:empty,#paper,[hidden]{display:none!important}#feedback{padding:10px;color:#d2f2ff}summary{padding:6px 0}a{color:var(--accent)}
+.brand{text-align:center}.brand img,.brand svg{width:min(145px,42vw);height:155px;object-fit:contain;padding:8px;background:white;border-radius:16px}.brand h2{margin:.45em 0 .15em}.version{color:var(--accent);font-size:.9rem}
+.grid button{text-align:left;padding:16px;font-weight:650}.grid small{display:block;font-weight:400;margin-top:3px}.counts{line-height:1.8}
+@media(max-width:600px){.row{grid-template-columns:1fr}nav{gap:4px}nav button{font-size:.83rem;padding:9px 4px}.grid{gap:8px}.grid button{padding:12px}}
+@media print{body>*{display:none!important}#paper{display:block!important;color:black;background:white}#paper article{break-inside:avoid;border-bottom:1px solid #aaa}body{background:white;color:black}@page{margin:18mm}}
 </style>
 </head>
 <body>
 <header><h1>Air Gun Power Log</h1></header>
-<nav>
-  <button id="tabCalc" class="active">Calculator</button>
-  <button id="tabGuns">My Guns</button>
-  <button id="tabPerms">Permissions</button>
-  <button id="tabVisits">Visits &amp; Letters</button>
-</nav>
-<main>
-  <div id="storageWarn" class="notice hidden">Your browser is blocking storage, so your data may not be saved. Use Export backup often.</div>
-  <section id="calcView">
-    <div class="card">
-      <label for="cType">Gun type</label>
-      <select id="cType">
-        <option value="rifle">Air rifle (12 ft-lb limit)</option>
-        <option value="pistol">Air pistol (6 ft-lb limit)</option>
-        <option value="fac">FAC-rated (no limit check)</option>
-      </select>
-      <div class="row">
-        <div><label for="cFps">Speed (fps)</label><input id="cFps" inputmode="decimal" placeholder="e.g. 790"></div>
-        <div><label for="cGr">Pellet weight (grains)</label><input id="cGr" inputmode="decimal" placeholder="e.g. 8.44"></div>
-      </div>
-      <div id="cOut"></div>
-      <div id="cSave" class="hidden">
-        <label for="cGun">Save this reading to a gun</label>
-        <select id="cGun"></select>
-        <div class="actions"><button class="primary" id="cSaveBtn">Save reading</button></div>
-      </div>
-    </div>
-    <div class="card muted">Formula: ft-lb = grains × fps² ÷ 450,240. 1 ft-lb = 1.356 joules. Pellet tins usually give weight in grains. If yours shows grams, multiply by 15.432.</div>
-  </section>
-  <section id="gunsView" class="hidden"></section>
-  <section id="permsView" class="hidden"></section>
-  <section id="visitsView" class="hidden"></section>
-</main>
-<footer>This is a guide only. Chronograph readings vary between shots and devices. Keeping your gun within the law is your responsibility. If in doubt, have it tested by a registered firearms dealer or your club. Always keep your landowner's written permission with you when shooting.</footer>
-
-<div id="photoViewer" role="dialog" aria-modal="true" aria-label="Full-screen gun photo" hidden>
-  <button id="photoViewerClose" type="button">Close</button>
-  <button id="photoPrev" class="pv-nav" type="button" aria-label="Previous photo">&#8249;</button>
-  <img id="photoViewerImg" alt="">
-  <button id="photoNext" class="pv-nav" type="button" aria-label="Next photo">&#8250;</button>
-  <div id="photoCount" aria-live="polite"></div>
-</div>
-<div id="printArea"></div>
-
+<nav id="nav" aria-label="Main navigation"></nav>
+<main><div id="feedback" role="status"></div><div id="app"></div></main>
+<footer>Records are stored in this browser. Keep a separate backup, particularly before replacing files or clearing browser data.</footer>
+<dialog id="viewer"><img id="big" alt="Gun photo"><div class="actions"><button id="prev">Previous</button><button id="next">Next</button><button id="closeViewer">Close</button></div><p id="count"></p></dialog>
+<section id="paper"></section>
+<template id="wolf">
+<svg viewBox="0 0 200 220" role="img" aria-label="Black and white wolf emblem" xmlns="http://www.w3.org/2000/svg">
+<defs><g id="half">
+<path d="M100 36Q88 25 80 28L84 38Q76 32 68 34Q48 13 34 3Q24 17 24 53Q23 67 29 72L20 68Q21 78 30 81L15 79L21 89L8 99L19 97L3 120Q15 111 29 110Q9 121 5 138L16 128Q8 146 12 164Q15 150 21 145Q17 171 29 183Q25 167 31 157Q29 181 44 191Q40 179 47 168Q47 195 65 205L60 190Q76 209 88 215L84 204Q96 211 100 220Z"/>
+<path fill="white" d="M35 14Q28 54 46 64Q36 47 38 37Q44 58 64 63Q48 53 46 45Q57 54 68 55Q52 44 49 34L57 42Q44 26 35 14ZM28 96Q43 77 63 84Q54 84 50 88Q69 86 78 102L88 111Q81 94 76 87Q91 99 100 114L100 125Q90 120 83 111Q72 102 62 101Q71 108 70 113Q62 105 48 103L58 101Q43 98 28 103L37 97Z"/>
+<path fill="white" d="M23 134Q38 108 64 116L71 120Q62 118 54 120Q61 132 75 132Q82 145 83 162Q87 148 85 139Q96 155 96 168Q89 173 91 179Q81 176 78 164Q73 152 65 149Q70 160 68 166Q62 150 49 146Q36 143 30 157Q31 140 47 129Q32 132 23 143Z"/>
+<path fill="white" d="M74 109Q83 111 85 115Q79 119 73 113Z"/><circle cx="78" cy="112" r="2.4"/>
+<path fill="white" d="M82 182Q87 178 92 181Q94 184 100 185L100 191Q90 191 83 186Q90 197 100 198L100 207Q98 202 91 197Q83 191 82 182Z"/>
+</g></defs><use href="#half"/><use href="#half" transform="translate(200 0) scale(-1 1)"/>
+<path fill="white" d="M82 167Q87 158 94 163L100 153L106 163Q114 158 118 167L113 182Q108 190 100 188Q91 190 86 182Z"/>
+<path d="M90 169Q90 165 95 165H105Q111 165 110 170Q107 177 100 180Q93 177 90 169Z"/>
+</svg></template>
 <script>
-const KEY = 'airgunlog.v1';
-const FPE_CONST = 450240;
-const J_PER_FTLB = 1.35582;
-const LIMITS = { rifle: 12, pistol: 6, fac: null };
-const TYPE_SHORT = { rifle: 'Air rifle', pistol: 'Air pistol', fac: 'FAC-rated' };
-const CLOSE_MARGIN = 0.5;
-const MAX_PHOTOS = 6;
-const UK_CENTRE = [54.5, -2.5];
-
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const escBr = s => esc(s).replace(/\n/g, '<br>');
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const today = () => new Date().toLocaleDateString('en-CA');
-const ukDate = d => { const x = new Date(d + 'T00:00:00'); return isNaN(x) ? esc(d) : x.toLocaleDateString('en-GB'); };
-
-let pv = { list: [], i: 0, alt: '' };
-function showViewerPhoto() {
-  const n = pv.list.length, multi = n > 1;
-  $('photoViewerImg').src = pv.list[pv.i];
-  $('photoViewerImg').alt = pv.alt + (multi ? ' (' + (pv.i + 1) + ' of ' + n + ')' : '');
-  $('photoPrev').hidden = !multi;
-  $('photoNext').hidden = !multi;
-  $('photoCount').textContent = multi ? (pv.i + 1) + ' / ' + n : '';
-}
-function openPhotoViewer(list, index, alt) {
-  if (!list || !list.length) return;
-  pv = { list: list.slice(), i: Math.min(Math.max(index || 0, 0), list.length - 1), alt: alt || 'Gun photo' };
-  showViewerPhoto();
-  $('photoViewer').hidden = false;
-  document.body.style.overflow = 'hidden';
-  history.pushState({ photoViewer: true }, '');
-  $('photoViewerClose').focus();
-}
-function hidePhotoViewer() {
-  $('photoViewer').hidden = true;
-  $('photoViewerImg').removeAttribute('src');
-  document.body.style.overflow = '';
-}
-function closePhotoViewer() {
-  if (history.state && history.state.photoViewer) history.back();
-  else hidePhotoViewer();
-}
-function stepPhoto(d) {
-  const n = pv.list.length;
-  if (n < 2) return;
-  pv.i = (pv.i + d + n) % n;
-  showViewerPhoto();
-}
-$('photoPrev').onclick = e => { e.stopPropagation(); stepPhoto(-1); };
-$('photoNext').onclick = e => { e.stopPropagation(); stepPhoto(1); };
-$('photoViewer').onclick = e => { if (e.target.id !== 'photoViewerImg') closePhotoViewer(); };
-window.addEventListener('popstate', () => { if (!$('photoViewer').hidden) hidePhotoViewer(); });
-document.addEventListener('keydown', e => {
-  if ($('photoViewer').hidden) return;
-  if (e.key === 'Escape') closePhotoViewer();
-  else if (e.key === 'ArrowLeft') stepPhoto(-1);
-  else if (e.key === 'ArrowRight') stepPhoto(1);
-});
-let touchX = null, touchY = null;
-$('photoViewer').addEventListener('touchstart', e => {
-  if (e.touches.length !== 1) { touchX = null; return; }
-  touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
-}, { passive: true });
-$('photoViewer').addEventListener('touchend', e => {
-  if (touchX == null) return;
-  const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
-  touchX = null;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) stepPhoto(dx < 0 ? 1 : -1);
-});
-
-function fpe(fps, gr) { return gr * fps * fps / FPE_CONST; }
-function maxFps(limit, gr) { return Math.sqrt(limit * FPE_CONST / gr); }
-function num(v) {
-  v = String(v ?? '').trim().replace(',', '.');
-  if (v === '') return null;
-  const n = Number(v);
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
-function sanity(fps, gr) {
-  const w = [];
-  if (fps < 100 || fps > 1500) w.push('That speed looks unusual. Check the chrono reading.');
-  if (gr < 3 || gr > 60) w.push('That pellet weight looks unusual. Check it is in grains, not grams.');
-  return w;
-}
-function status(e, type) {
-  const lim = LIMITS[type];
-  if (lim == null) return { cls: 'ok', text: 'FAC-rated: no limit check' };
-  if (e > lim) return { cls: 'bad', text: 'OVER the ' + lim + ' ft-lb limit' };
-  if (e > lim - CLOSE_MARGIN) return { cls: 'warn', text: 'Legal, but close to the ' + lim + ' ft-lb limit' };
-  return { cls: 'ok', text: 'Under the ' + lim + ' ft-lb limit' };
-}
-function stats(s, type) {
-  const sh = s.shots, n = sh.length;
-  const min = Math.min(...sh), max = Math.max(...sh);
-  const avg = sh.reduce((a, b) => a + b, 0) / n;
-  const sd = n > 1 ? Math.sqrt(sh.reduce((a, b) => a + (b - avg) ** 2, 0) / (n - 1)) : 0;
-  const maxE = fpe(max, s.weight);
-  return { n, min, max, avg, es: max - min, sd, maxE, status: status(maxE, type) };
-}
-const validPhoto = p => typeof p === 'string' && p.startsWith('data:image/') ? p : '';
-function resizePhoto(file, max = 800, quality = 0.7) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', quality));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
-    img.src = url;
+'use strict';
+const VERSION='1.1.0',KEY='airgunlog.v1',$=id=>document.getElementById(id),app=$('app');
+const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const id=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+const day=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const date=v=>String(v||'').replace(/^(\d{4})-(\d\d)-(\d\d)/,'$3/$2/$1').replace('T',' ');
+const val=k=>$(k).value.trim(),click=(k,f)=>$(k).onclick=f;
+const card=(heading,body)=>`<section class="card"><h2>${E(heading)}</h2>${body}</section>`;
+const btn=(k,t,cl='')=>`<button type="button" id="${k}" class="${cl}">${E(t)}</button>`;
+const acts=(...parts)=>`<div class="actions">${parts.join('')}</div>`;
+const field=(k,t,v='',type='text',req=false)=>`<label>${E(t)}${req?' *':''}${type==='area'?`<textarea id="${k}" ${req?'required':''}>${E(v)}</textarea>`:`<input id="${k}" type="${type}" value="${E(v)}" ${req?'required':''}>`}</label>`;
+const opts=(arr,sel)=>arr.map(([v,t])=>`<option value="${E(v)}"${v===sel?' selected':''}>${E(t)}</option>`).join('');
+const select=(k,t,arr,sel)=>`<label>${E(t)}<select id="${k}">${opts(arr,sel)}</select></label>`;
+const rows=arr=>`<dl>${arr.filter(([,v])=>v!==''&&v!=null).map(([t,v])=>`<dt>${E(t)}</dt><dd>${E(v)}</dd>`).join('')}</dl>`;
+const sorted=(a,k)=>a.slice().sort((x,y)=>String(y[k]||'').localeCompare(String(x[k]||'')));
+const SPECIES=['Rabbit','Rats','Squirrel','Wood pigeon','Mink','Fox','Magpies','Other (specify)'],OTHER=SPECIES[7];
+const speciesText=v=>(Array.isArray(v.species)?v.species:[]).map(s=>s===OTHER?'Other: '+(v.otherSpecies||'unspecified'):s).join(', ');
+const NOTICES=['Not recorded','Notified','Not required under agreement','Not notified'];
+const TYPES={rifle:'Air rifle',pistol:'Air pistol',fac:'FAC-rated'};
+const empty=()=>({guns:[],perms:[],visits:[],letters:[]});
+const safePhoto=s=>typeof s==='string'&&/^data:image\/(?:jpeg|png|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(s);
+let db=empty(),blocked=false,loaded=null,map=null,tab='',photoSet=[],photoIndex=0;
+function normal(d){
+ if(!d||(!Array.isArray(d.guns)&&!Array.isArray(d.perms)))throw Error('Not an Air Gun Power Log backup.');
+ const out={...d};
+ for(const k of Object.keys(empty())){
+  if(d[k]!==undefined&&!Array.isArray(d[k]))throw Error('Invalid record list: '+k);
+  const seen=new Set();
+  out[k]=(d[k]||[]).map(r=>{
+   if(!r||typeof r!=='object'||Array.isArray(r))throw Error('Invalid record in '+k);
+   const n={...r,id:String(r.id||id())};if(seen.has(n.id))throw Error('Duplicate record ID in '+k);seen.add(n.id);
+   if(k==='guns'){n.photos=Array.isArray(n.photos)?n.photos:(n.photo?[n.photo]:[]);n.sessions=Array.isArray(n.sessions)?n.sessions:[];if(n.sessions.some(s=>!s||!Array.isArray(s.shots)))throw Error('Invalid reading in '+(n.name||'gun'))}
+   if(k==='perms')n.boundary=Array.isArray(n.boundary)?n.boundary:[];
+   if(k==='visits')n.species=Array.isArray(n.species)?n.species:[];
+   return n;
   });
+ }
+ return out;
 }
+try{loaded=localStorage.getItem(KEY);if(loaded!==null)db=normal(JSON.parse(loaded))}
+catch{blocked=true;alert('Saved records could not be read. Changes are disabled to protect them. If the original data is available, export a recovery copy from Home.')}
+function save(next){
+ if(blocked){alert('Saving is disabled to protect unreadable storage.');return false}
+ try{
+  if(localStorage.getItem(KEY)!==loaded){alert('Records changed in another tab. Reload before saving.');return false}
+  const raw=JSON.stringify(next);localStorage.setItem(KEY,raw);loaded=raw;db=next;return true;
+ }catch{alert('Could not save. Browser storage may be full or unavailable. Previous records have not been replaced.');return false}
+}
+const by=(k,i)=>db[k].find(x=>x.id===i);
+const up=(arr,r)=>arr.some(x=>x.id===r.id)?arr.map(x=>x.id===r.id?r:x):[r,...arr];
+const put=(k,r)=>save({...db,[k]:up(db[k],r)});
+function remove(k,i,label,done){if(confirm('Delete '+label+'?')&&save({...db,[k]:db[k].filter(x=>x.id!==i)}))done()}
+function bind(attr,fn){app.querySelectorAll('[data-'+attr+']').forEach(b=>b.onclick=()=>fn(b.getAttribute('data-'+attr)))}
+const action=(attr,i,t)=>`<button type="button" data-${attr}="${E(i)}">${E(t)}</button>`;
+function page(t,html){
+ if(map){map.remove();map=null}tab=t;$('feedback').textContent='';app.innerHTML=html;
+ document.querySelectorAll('#nav button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0);
+}
+const message=t=>{$('feedback').textContent=t};
+function download(name,text){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+function backup(){
+ if(blocked){if(loaded!==null)download('airgun-log-recovery-'+day()+'.json',loaded);else alert('No readable data is available to export.');return}
+ download('airgun-log-backup-'+day()+'.json',JSON.stringify({...db,app:'airgunlog',version:5,appVersion:VERSION,exported:new Date().toISOString()},null,1));
+}
+const totals=d=>`${d.guns.length} guns · ${d.guns.reduce((n,g)=>n+g.photos.length,0)} photos · ${d.guns.reduce((n,g)=>n+g.sessions.length,0)} reading sessions · ${d.perms.length} permissions · ${d.visits.length} visits · ${d.letters.length} signed letters`;
+async function restore(file){
+ if(!file||blocked)return;
+ try{
+  const raw=JSON.parse(await file.text());if(raw?.app&&raw.app!=='airgunlog')throw Error('This backup belongs to a different app.');
+  const d=normal(raw),missing=Object.keys(empty()).filter(k=>!(k in raw));
+  const note=missing.length?'\nOlder backup: missing lists will be empty ('+missing.join(', ')+').\n':'';
+  if(confirm(`Replace ALL records on this device?\n\nCurrently: ${totals(db)}\n\nBackup: ${totals(d)}\n${note}\nThis replaces records; it does not merge them. Export your current data first if you want to keep a copy.`)&&save(d)){home();message('Backup imported. Your restored record counts are shown below.')}
+ }catch(e){alert('Could not import: '+e.message)}
+}
+function backupCard(){return card('Backup & restore',`<p class="counts">${blocked?'Storage unavailable — counts cannot be verified.':E(totals(db))}</p><p class="muted">One JSON file includes every saved record, including photos, map boundaries, visit details, signed wording, signatures and any custom logo. Store it somewhere private.</p>`+acts(btn('export',blocked?'Export recovery copy':'Export all data','primary'),btn('import','Import backup'))+'<input hidden id="backupFile" type="file" accept=".json,application/json">')}
+function wireBackup(){click('export',backup);$('import').disabled=blocked;click('import',()=>$('backupFile').click());$('backupFile').onchange=e=>{const f=e.target.files[0];e.target.value='';restore(f)}}
+function home(){
+ const desc=['Calculate and save a reading','Photos, equipment and readings','Land, contacts and boundaries','Visit log and signed letters'];
+ page('home',`<section class="card brand">${safePhoto(db.logo)?`<img src="${E(db.logo)}" alt="App logo">`:$('wolf').innerHTML}<h2>Air Gun Power Log</h2><span class="version">Version ${VERSION}</span></section>`+
+ card('Sections','<div class="grid">'+tabs.slice(1).map(([key,title],i)=>`<button data-section="${key}">${E(title)}<small>${desc[i]}</small></button>`).join('')+'</div>')+backupCard()+
+ '<details class="entry"><summary>Change logo</summary><p class="muted">Choose your artwork to replace the built-in emblem on this device.</p><label>Logo image<input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp"></label>'+btn('resetLogo','Use built-in wolf')+'</details>');
+ bind('section',k=>tabs.find(t=>t[0]===k)[2]());wireBackup();
+ $('logoFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const logo=await resize(f,600,true);if(save({...db,logo})){home();message('Logo saved. Your next backup will include it.')}}catch{alert('Could not read that image. Try a PNG or JPEG.')}};
+ click('resetLogo',()=>{if(save({...db,logo:''}))home()});
+}
+const num=s=>{const n=Number(String(s??'').trim().replace(',','.'));return Number.isFinite(n)&&n>0?n:null};
+const energy=(v,w)=>w*v*v/450240;
+function readingStatus(e,t){const lim=t==='rifle'?12:t==='pistol'?6:null;return lim==null?'No reference comparison':(e>lim?'Above':e>lim-.5?'Close to':'Below')+' the '+lim+' ft-lb reference'}
+function calculator(){
+ page('calc',card('Power calculator',select('ct','Gun type',Object.entries(TYPES),'rifle')+'<div class="row">'+field('fps','Speed (fps)')+field('gr','Pellet weight (grains)')+'</div><div id="result"></div><div id="store" hidden>'+select('cg','Save reading to',db.guns.map(g=>[g.id,g.name]),'')+btn('saveReading','Save reading','primary')+'</div>')+card('Calculation','Energy (ft-lb) = grains × fps² ÷ 450,240. A reading or reference comparison does not establish legal status.'));
+ function update(){const v=num(val('fps')),w=num(val('gr')),e=energy(v,w);$('result').textContent=v&&w?`${e.toFixed(2)} ft-lb · ${(e*1.35582).toFixed(2)} J · ${readingStatus(e,val('ct'))}`:'Enter the speed and pellet weight.';$('store').hidden=!(v&&w&&db.guns.length)}
+ ['fps','gr','ct'].forEach(k=>$(k).oninput=update);update();
+ click('saveReading',()=>{const g=by('guns',val('cg')),v=num(val('fps')),w=num(val('gr'));if(g&&v&&w&&put('guns',{...g,sessions:[...g.sessions,{id:id(),date:day(),pellet:g.pellet||'',weight:w,shots:[v],notes:'From calculator'}]}))message('Reading saved to '+g.name+'.')});
+}
+const GF=[['name','Name / model'],['calibre','Calibre / bore'],['power','Power source'],['pellet','Pellet used'],['pelletWeight','Pellet weight (grains)'],['scope','Scope'],['moderator','Moderator'],['serial','Serial number'],['notes','Other notes','area']];
+function gallery(list,i){photoSet=list.filter(safePhoto);if(!photoSet.length)return;photoIndex=Math.min(i,photoSet.length-1);showPhoto();$('viewer').showModal()}
+function showPhoto(){$('big').src=photoSet[photoIndex];$('count').textContent=(photoIndex+1)+' / '+photoSet.length}
+function step(n){photoIndex=(photoIndex+n+photoSet.length)%photoSet.length;showPhoto()}
+click('prev',()=>step(-1));click('next',()=>step(1));click('closeViewer',()=>$('viewer').close());
+$('viewer').onkeydown=e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)};
+let touchX;$('big').ontouchstart=e=>touchX=e.touches[0].clientX;$('big').ontouchend=e=>{const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>50)step(dx<0?1:-1)};
+async function resize(f,max=800,png=false){
+ const u=URL.createObjectURL(f);try{const im=new Image();im.src=u;await im.decode();const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.7)}finally{URL.revokeObjectURL(u)}
+}
+function guns(){
+ page('guns',card('My guns',btn('addGun','+ Add a gun','primary')+(db.guns.length?db.guns.map(g=>`<p>${action('gun',g.id,g.name)} · ${E(TYPES[g.type]||'')} · ${g.sessions.length} reading(s)</p>`).join(''):'<p>No guns recorded.</p>'))+backupCard());
+ click('addGun',()=>gunForm());bind('gun',gunDetail);wireBackup();
+}
+function gunForm(i){
+ const g=by('guns',i)||{id:id(),photos:[],sessions:[],type:'rifle'},photos=g.photos.slice();
+ page('guns',card(i?'Edit gun':'Add a gun','<form id="gf">'+select('gt','Gun type',Object.entries(TYPES),g.type)+GF.map(([k,t,y])=>field('g_'+k,t,g[k],y,k==='name')).join('')+'<div id="tiles" class="strip"></div><label>Choose photos (up to six)<input id="pick" type="file" accept="image/*" multiple></label><label>Take photo<input id="cam" type="file" accept="image/*" capture="environment"></label>'+acts('<button class="primary">Save gun</button>',btn('cancel','Cancel'))+'</form>'));
+ const form=$('gf');
+ function tiles(){$('tiles').innerHTML=photos.map((p,j)=>`<div>${safePhoto(p)?`<img data-pic="${j}" src="${E(p)}" alt="Photo ${j+1}">`:''}<br>${j?action('main',j,'Make main'):'Main'} ${action('rm',j,'Remove')}</div>`).join('');bind('pic',j=>gallery(photos,+j));bind('main',j=>{photos.unshift(photos.splice(+j,1)[0]);tiles()});bind('rm',j=>{photos.splice(+j,1);tiles()})}
+ tiles();
+ async function picked(e){const files=Array.from(e.target.files);e.target.value='';if(!files.length)return;const free=Math.max(0,6-photos.length);if(files.length>free)alert('Only '+free+' more photo(s) fit.');const controls=[...form.querySelectorAll('button,input[type=file]')];controls.forEach(b=>b.disabled=true);try{for(const f of files.slice(0,free))photos.push(await resize(f))}catch{alert('One photo could not be read.')}finally{if(form.isConnected){controls.forEach(b=>b.disabled=false);tiles()}}}
+ $('pick').onchange=picked;$('cam').onchange=picked;click('cancel',()=>i?gunDetail(i):guns());
+ form.onsubmit=e=>{e.preventDefault();const r={...g,type:val('gt'),photos};GF.forEach(([k])=>r[k]=val('g_'+k));if(!r.name)return;if(r.pelletWeight&&!num(r.pelletWeight)){alert('Enter a positive pellet weight.');return}if(put('guns',r))gunDetail(r.id)};
+}
+function gunDetail(i){
+ const g=by('guns',i),ph=g.photos.filter(safePhoto);
+ const readings=sorted(g.sessions,'date').map(s=>{
+ const a=(s.shots||[]).map(Number).filter(Number.isFinite),n=a.length;if(!n)return '';
+ const avg=a.reduce((x,y)=>x+y,0)/n,lo=Math.min(...a),hi=Math.max(...a),sd=n>1?Math.sqrt(a.reduce((sum,x)=>sum+(x-avg)**2,0)/(n-1)):0;
+ return `<details class="entry"><summary>${E(date(s.date))} · ${energy(hi,s.weight).toFixed(2)} ft-lb peak</summary>`+rows([['Pellet',s.pellet],['Weight (grains)',s.weight],['Shots (fps)',a.join(', ')],['Average / min / max (fps)',`${avg.toFixed(1)} / ${lo} / ${hi}`],['Extreme spread / standard deviation',`${(hi-lo).toFixed(1)} / ${sd.toFixed(1)}`],['Notes',s.notes]])+action('delreading',s.id,'Delete reading')+'</details>'}).join('');
+ page('guns',card(g.name,btn('back','Back to guns')+(ph.length?`<img class="hero" data-pic="0" src="${E(ph[0])}" alt="Main photo"><div class="strip">${ph.map((p,j)=>`<button data-pic="${j}" aria-label="Open photo ${j+1}"><img src="${E(p)}" alt=""></button>`).join('')}</div>`:'')+rows([['Type',TYPES[g.type]],...GF.slice(1).map(([k,t])=>[t,g[k]])])+acts(btn('edit','Edit gun'),btn('del','Delete gun','danger')))+card('Add a chrono session','<form id="session">'+field('sd','Date',day(),'date',true)+field('sw','Pellet weight (grains)',g.pelletWeight,'text',true)+field('sp','Pellet',g.pellet)+field('ss','Shot speeds (fps), separated by spaces or commas','','area',true)+field('sn','Notes')+'<button class="primary">Save session</button></form>')+card('Readings',readings||'No readings recorded.'));
+ bind('pic',j=>gallery(ph,+j));click('back',guns);click('edit',()=>gunForm(i));click('del',()=>remove('guns',i,'this gun and its readings',guns));
+ bind('delreading',sid=>{if(confirm('Delete this reading?')&&put('guns',{...g,sessions:g.sessions.filter(s=>s.id!==sid)}))gunDetail(i)});
+ $('session').onsubmit=e=>{e.preventDefault();const weight=num(val('sw')),shots=val('ss').split(/[\s,;]+/).map(num);if(!weight||shots.some(x=>!x)){alert('Enter positive numbers for weight and each shot speed.');return}if(put('guns',{...g,sessions:[...g.sessions,{id:id(),date:val('sd'),pellet:val('sp'),weight,shots,notes:val('sn')}] }))gunDetail(i)};
+}
+const PF=[['name','Property / farm'],['owner','Landowner / representative'],['capacity','Representative capacity'],['holder','Permission holder'],['phone','Phone','tel'],['phone2','Second phone','tel'],['email','Email','email'],['ownerContact','Landowner contact as stated in letter'],['holderContact','Holder contact'],['address','Address / location','area'],['postcode','Postcode'],['area','Land covered and exclusions','area'],['quarry','Quarry noted on permission','area'],['scope','Authorised activity and limits','area'],['startDate','Valid from','date'],['expiry','Valid until','date'],['rules','Access arrangements and conditions','area'],['notes','Other notes','area']];
+const permitOpts=()=>[['','No linked permission'],...db.perms.map(p=>[p.id,p.name+(p.holder?' — '+p.holder:'')])];
+function period(p){if(p.expiry&&p.expiry<day())return 'Expired '+date(p.expiry);if(p.startDate&&p.startDate>day())return 'Starts '+date(p.startDate);return p.expiry?'Valid until '+date(p.expiry):'End date not recorded'}
+function perms(){
+ page('perms',card('Permissions',acts(btn('newP','+ Add a permission','primary'),btn('newL','Prepare a letter'))+(db.perms.length?db.perms.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(p=>`<p>${action('openp',p.id,p.name)} · ${E(p.holder||p.owner||'')} · ${E(period(p))}</p>`).join(''):'<p>No permissions yet.</p>')));
+ click('newP',()=>permForm());click('newL',()=>letterForm());bind('openp',permDetail);
+}
+const validPoint=q=>Array.isArray(q)&&q.length===2&&q.every(x=>typeof x==='number'&&Number.isFinite(x))&&Math.abs(q[0])<=90&&Math.abs(q[1])<=180;
+function mapView(el,p,editable){
+ let pin=validPoint([p.lat,p.lng])?[p.lat,p.lng]:null,boundary=(p.boundary||[]).filter(validPoint).map(q=>q.slice()),layer,m;
+ function redraw(fit=false){
+  if(!m)return;layer.clearLayers();if(pin)L.marker(pin).addTo(layer);
+  if(boundary.length>2)L.polygon(boundary).addTo(layer);else if(boundary.length===2)L.polyline(boundary).addTo(layer);
+  if(editable||boundary.length===1)boundary.forEach(q=>L.circleMarker(q,{radius:4}).addTo(layer));
+  if(fit){if(boundary.length>=2)m.fitBounds(boundary,{padding:[16,16],maxZoom:17});else if(pin||boundary.length)m.setView(pin||boundary[0],15)}
+ }
+ if(window.L){m=map=L.map(el).setView([54.5,-2.5],5);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(m);layer=L.layerGroup().addTo(m);redraw(true);if(editable)m.on('click',e=>{boundary.push([e.latlng.lat,e.latlng.lng]);redraw()})}
+ else el.textContent='Map unavailable. Existing boundary points are retained.';
+ return {pin(q){pin=q;redraw();if(pin&&m)m.setView(pin,15)},undo(){boundary.pop();redraw()},clear(){boundary=[];redraw()},get(){return {lat:pin?.[0]??null,lng:pin?.[1]??null,boundary}}};
+}
+function permDetail(i){
+ const p=by('perms',i),letters=db.letters.filter(r=>r.permissionId===i),pt=validPoint([p.lat,p.lng])?[p.lat,p.lng]:(p.boundary||[]).find(validPoint);
+ const contact=[p.phone,p.phone2].filter(Boolean).map(t=>`<a class="btn" href="tel:${E(String(t).replace(/[^+\d]/g,''))}">Call ${E(t)}</a>`).join('')+(p.email?`<a class="btn" href="mailto:${E(p.email)}">Email</a>`:'');
+ page('perms',card(p.name,btn('back','Back to permissions')+`<p>${E(period(p))}</p>`+acts(btn('visit','Record a visit here','primary'),btn('letter','Prepare a letter'))+rows(PF.slice(1).map(([k,t,y])=>[t,y==='date'?date(p[k]):p[k]]))+acts(contact)+(pt?'<div id="pm" class="map"></div>'+acts(`<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${pt.join(',')}">Open in Google Maps</a>`):'')+acts(btn('edit','Edit permission'),btn('del','Delete permission','danger')))+card('Signed letters',letters.map(letterEntry).join('')||'No signed letters linked.'));
+ if(pt)mapView($('pm'),p,false);click('back',perms);click('visit',()=>visitForm(null,i));click('letter',()=>letterForm(i));click('edit',()=>permForm(i));
+ click('del',()=>remove('perms',i,'this permission (historical visits and letters will remain)',perms));bindLetterPrint();
+}
+function permForm(i){
+ const p=by('perms',i)||{id:id(),boundary:[]};
+ page('perms',card(i?'Edit permission':'New permission','<form id="pf">'+PF.map(([k,t,y])=>field('p_'+k,t,p[k],y,k==='name')).join('')+btn('lookup','Find postcode on map')+'<p class="muted">Tap the map around the land to mark its boundary.</p><div class="map" id="pm"></div>'+acts(btn('undo','Undo last point'),btn('clear','Clear boundary'))+acts('<button class="primary">Save permission</button>',btn('cancel','Cancel'))+'</form>'));
+ const form=$('pf'),m=mapView($('pm'),p,true),norm=s=>String(s||'').replace(/\s/g,'').toUpperCase();let pinPost=norm(p.postcode);
+ click('undo',m.undo);click('clear',()=>{if(confirm('Clear boundary points?'))m.clear()});click('cancel',()=>i?permDetail(i):perms());
+ async function lookup(pc){const resp=await fetch('https://api.postcodes.io/postcodes/'+encodeURIComponent(pc));if(!resp.ok)throw Error();const j=(await resp.json()).result,q=[j.latitude,j.longitude];if(!validPoint(q))throw Error();return [q,j.postcode]}
+ click('lookup',async()=>{const pc=val('p_postcode');if(!pc){alert('Enter a postcode first.');return}try{const [q,canonical]=await lookup(pc);if(!form.isConnected||val('p_postcode')!==pc)return;m.pin(q);$('p_postcode').value=canonical;pinPost=norm(canonical)}catch{alert('Postcode lookup unavailable. You can still save the permission.')}});
+ form.onsubmit=async e=>{e.preventDefault();const r={...p};PF.forEach(([k])=>r[k]=val('p_'+k));if(!r.name)return;if(r.startDate&&r.expiry&&r.expiry<r.startDate){alert('End date precedes start date.');return}
+ const submit=form.querySelector('button.primary');submit.disabled=true;
+ if(norm(r.postcode)!==pinPost){m.pin(null);if(r.postcode)try{const [q,canonical]=await lookup(r.postcode);if(!form.isConnected)return;m.pin(q);r.postcode=canonical}catch{}}
+ if(!form.isConnected)return;Object.assign(r,m.get());if(put('perms',r))permDetail(r.id);else submit.disabled=false};
+}
+function letterEntry(r){return `<details class="entry"><summary>${E(r.site)} — ${E(r.holder)} · signed ${E(date(r.signedDate))}</summary><pre>${E(r.text)}</pre><p>Signed by ${E(r.signer)} on ${E(date(r.signedDate))}</p>${safePhoto(r.signature)?`<img class="signature" src="${E(r.signature)}" alt="Saved signature">`:''}${acts(action('printletter',r.id,'Print / save PDF'))}</details>`}
+function bindLetterPrint(){bind('printletter',i=>printLetter(by('letters',i)))}
+async function printHTML(html){const box=$('paper');box.innerHTML=html;for(const im of box.querySelectorAll('img')){try{await im.decode()}catch{alert('Signature image could not be loaded for printing.');return}}window.print()}
+function printLetter(r){printHTML('<pre>'+E(r.text)+'</pre>'+(r.signer?`<p>Signed by ${E(r.signer)} on ${E(date(r.signedDate))}</p>${safePhoto(r.signature)?`<img class="signature" src="${E(r.signature)}" alt="Signature">`:''}<p>Reference: ${E(r.id)}</p>`:'<p>Signature: ____________________</p><p>Printed name: ____________________ Date: __________</p>'))}
+function prefill(p={}){
+ const pc=String(p.postcode||''),a=String(p.address||'');
+ return {owner:p.owner||'',capacity:p.capacity||'',holder:p.holder||'',site:p.name||'',ownerContact:p.ownerContact||[p.phone,p.phone2,p.email].filter(Boolean).join(' / '),holderContact:p.holderContact||'',address:pc&&!a.toUpperCase().replace(/\s/g,'').endsWith(pc.toUpperCase().replace(/\s/g,''))?[a,pc].filter(Boolean).join(', '):a,extent:p.area||'',scope:p.scope||(p.quarry?'Authorised quarry: '+p.quarry:''),startDate:day(),endDate:p.expiry||'',terms:p.rules||''};
+}
+const LF=[['owner','Landowner / representative'],['capacity','Capacity'],['holder','Permission holder'],['site','Property / farm'],['ownerContact','Landowner contact'],['holderContact','Holder contact'],['address','Address / location','area'],['extent','Land covered and exclusions','area'],['scope','Authorised activity and limits','area'],['startDate','Valid from','date'],['endDate','Valid until (inclusive)','date'],['terms','Access arrangements and conditions','area']];
+function wording(r){return `LAND PERMISSION LETTER
 
-const PERM_FIELDS = [
-  ['name', 'Farm / land name *', 'e.g. Hill Top Farm'],
-  ['owner', 'Farmer / landowner', 'e.g. John Smith'],
-  ['phone', 'Phone', 'e.g. 01234 567890', 'tel'],
-  ['phone2', 'Mobile / second phone', 'e.g. 07700 900123', 'tel'],
-  ['email', 'Email', '', 'email'],
-  ['address', 'Address', '', null, true],
-  ['postcode', 'Postcode', 'e.g. LN1 2AB'],
-  ['area', 'Area / acreage', 'e.g. 120 acres, fields north of the lane'],
-  ['quarry', 'Quarry allowed', 'e.g. Rabbits, woodpigeon, rats'],
-  ['expiry', 'Permission valid until', '', 'date'],
-  ['rules', 'Rules / restrictions', 'e.g. No shooting near the stables. Ring before visiting.', null, true],
-  ['notes', 'Other notes', '', null, true]
-];
-function expiryInfo(d) {
-  if (!d) return null;
-  const t = new Date(d + 'T00:00:00');
-  if (isNaN(t)) return null;
-  const days = Math.round((t - new Date(today() + 'T00:00:00')) / 86400000);
-  if (days < 0) return { cls: 'bad', text: 'Expired ' + ukDate(d) };
-  if (days <= 30) return { cls: 'warn', text: 'Expires ' + ukDate(d) };
-  return { cls: 'ok', text: 'Valid until ' + ukDate(d) };
-}
-function coord(v, lim) {
-  if (v === null || v === undefined || v === '') return null;
-  const n = Number(v);
-  return Number.isFinite(n) && Math.abs(n) <= lim ? n : null;
-}
-function cleanPerm(p) {
-  if (!p || typeof p !== 'object' || !String(p.name || '').trim()) return null;
-  const o = { id: String(p.id || uid()) };
-  PERM_FIELDS.forEach(([k]) => { o[k] = String(p[k] || ''); });
-  o.name = String(p.name).trim();
-  o.lat = coord(p.lat, 90); o.lng = coord(p.lng, 180);
-  if (o.lat == null || o.lng == null) { o.lat = null; o.lng = null; }
-  o.boundary = (Array.isArray(p.boundary) ? p.boundary : [])
-    .map(q => Array.isArray(q) ? [coord(q[0], 90), coord(q[1], 180)] : null)
-    .filter(q => q && q[0] != null && q[1] != null);
-  return o;
-}
-function cleanVisit(v) {
-  if (!v || typeof v !== 'object') return null;
-  return {
-    id:String(v.id || uid()), permissionId:String(v.permissionId || ''),
-    permissionName:String(v.permissionName || ''), site:String(v.site || ''),
-    holder:String(v.holder || ''), arrival:String(v.arrival || ''),
-    departure:String(v.departure || ''), attendees:String(v.attendees || ''),
-    notice:String(v.notice || 'Not recorded'), notes:String(v.notes || '')
-  };
-}
-function cleanLetter(r) {
-  if (!r || typeof r !== 'object' || !String(r.text || '').trim()) return null;
-  const out = {};
-  ['owner','capacity','holder','site','ownerContact','holderContact','address','extent','scope','startDate','endDate','terms','text','signer','signedDate'].forEach(k => out[k] = String(r[k] || ''));
-  out.id = String(r.id || uid());
-  out.permissionId = String(r.permissionId || '');
-  out.signature = typeof r.signature === 'string' && r.signature.startsWith('data:image/png;') ? r.signature : '';
-  return out;
-}
-function cleanData(d) {
-  if (!d || typeof d !== 'object' || (!Array.isArray(d.guns) && !Array.isArray(d.perms))) return null;
-  const guns = [];
-  for (const g of (Array.isArray(d.guns) ? d.guns : [])) {
-    if (!g || typeof g !== 'object' || !String(g.name || '').trim()) continue;
-    const type = Object.prototype.hasOwnProperty.call(LIMITS, g.type) ? g.type : 'rifle';
-    const sessions = (Array.isArray(g.sessions) ? g.sessions : []).map(s => {
-      const shots = (Array.isArray(s && s.shots) ? s.shots : []).map(Number).filter(x => Number.isFinite(x) && x > 0);
-      const weight = Number(s && s.weight);
-      if (!shots.length || !Number.isFinite(weight) || weight <= 0) return null;
-      return { id:String(s.id || uid()), date:String(s.date || today()), pellet:String(s.pellet || ''), weight, shots, notes:String(s.notes || '') };
-    }).filter(Boolean);
-    let photos = Array.isArray(g.photos) ? g.photos.map(validPhoto).filter(Boolean).slice(0, MAX_PHOTOS) : [];
-    if (!photos.length && validPhoto(g.photo)) photos = [g.photo];
-    guns.push({
-      id:String(g.id || uid()), name:String(g.name).trim(), type,
-      calibre:String(g.calibre || ''), power:String(g.power || ''), pellet:String(g.pellet || ''),
-      pelletWeight:num(g.pelletWeight) ?? '', scope:String(g.scope || ''), moderator:String(g.moderator || ''),
-      serial:String(g.serial || ''), notes:String(g.notes || ''), photos, sessions
-    });
-  }
-  return {
-    guns,
-    perms:(Array.isArray(d.perms) ? d.perms : []).map(cleanPerm).filter(Boolean),
-    visits:(Array.isArray(d.visits) ? d.visits : []).map(cleanVisit).filter(Boolean),
-    letters:(Array.isArray(d.letters) ? d.letters : []).map(cleanLetter).filter(Boolean)
-  };
-}
-function load() {
-  let raw = null;
-  try { raw = localStorage.getItem(KEY); } catch (e) { $('storageWarn').classList.remove('hidden'); return { guns: [], perms: [], visits: [], letters: [] }; }
-  if (!raw) return { guns: [], perms: [], visits: [], letters: [] };
-  try {
-    const d = cleanData(JSON.parse(raw));
-    if (d) return d;
-    throw new Error('bad shape');
-  } catch (e) {
-    try { localStorage.setItem(KEY + '.damaged.' + Date.now(), raw); } catch (_) {}
-    alert('Your saved data could not be read. A copy has been kept, and the app will start empty. If you have a backup file, use Import backup.');
-    return { guns: [], perms: [], visits: [], letters: [] };
-  }
-}
-function save(silent) {
-  try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
-  catch (e) {
-    if (!silent) { $('storageWarn').classList.remove('hidden'); alert('Could not save on this device. Storage may be full. Use Export backup to keep your data.'); }
-    return false;
-  }
-}
-let data = load();
-let view = 'list', currentId = null, editId = null;
-let permView = 'list', permId = null, permEditId = null;
-let visitsView = 'list';
-const gunById = id => data.guns.find(g => g.id === id);
-const permById = id => data.perms.find(p => p.id === id);
+I, ${r.owner}, acting as ${r.capacity}, give ${r.holder} permission to undertake only the activity described below on the specified land, subject to the stated conditions.
 
-let activeMap = null;
-function clearMap() { if (activeMap) { activeMap.remove(); activeMap = null; } }
-function makeMap(el, centre, zoom) {
-  clearMap();
-  if (typeof L === 'undefined') {
-    el.innerHTML = '<p class="muted" style="padding:12px">The map needs an internet connection. Your details are still saved.</p>';
-    return null;
-  }
-  const m = L.map(el).setView(centre, zoom);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  }).addTo(m);
-  activeMap = m;
-  setTimeout(() => { if (activeMap === m) m.invalidateSize(); }, 100);
-  return m;
-}
-const normPc = s => String(s || '').replace(/\s+/g, '').toUpperCase();
-async function lookupPostcode(pc) {
-  const clean = normPc(pc);
-  if (!clean) throw new Error('notfound');
-  let r;
-  try { r = await fetch('https://api.postcodes.io/postcodes/' + encodeURIComponent(clean)); }
-  catch (e) { throw new Error('net'); }
-  if (r.status === 404) throw new Error('notfound');
-  if (!r.ok) throw new Error('net');
-  const j = await r.json();
-  if (!j.result || j.result.latitude == null || j.result.longitude == null) throw new Error('notfound');
-  return { lat:j.result.latitude, lng:j.result.longitude, postcode:j.result.postcode };
-}
-function boundaryCentre(b) {
-  const lat = b.reduce((a,q)=>a+q[0],0)/b.length, lng = b.reduce((a,q)=>a+q[1],0)/b.length;
-  return [lat,lng];
-}
-const AREA_STYLE = { color:'#3fb6ff', weight:2, fillOpacity:0.2 };
+Property: ${r.site}
+Address or location: ${r.address}
+Land covered and exclusions: ${r.extent}
 
-function showTab(t) {
-  clearMap();
-  [['calc','tabCalc'],['guns','tabGuns'],['perms','tabPerms'],['visits','tabVisits']].forEach(([x,tab]) => {
-    $(x+'View').classList.toggle('hidden',x!==t);
-    $(tab).classList.toggle('active',x===t);
-  });
-  if (t==='calc') { refreshGunSelect(); calc(); }
-  else if (t==='guns') { view='list'; renderGuns(); }
-  else if (t==='perms') { permView='list'; renderPerms(); }
-  else { visitsView='list'; renderVisits(); }
-  window.scrollTo(0,0);
-}
-$('tabCalc').onclick=()=>showTab('calc');
-$('tabGuns').onclick=()=>showTab('guns');
-$('tabPerms').onclick=()=>showTab('perms');
-$('tabVisits').onclick=()=>showTab('visits');
+Authorised activity and limits: ${r.scope}
 
-function refreshGunSelect() {
-  $('cGun').innerHTML = data.guns.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+' ('+TYPE_SHORT[g.type]+')</option>').join('');
-}
-function calc() {
-  const fps=num($('cFps').value),gr=num($('cGr').value),type=$('cType').value,out=$('cOut');
-  if (fps==null||gr==null) { out.innerHTML='<p class="muted">Enter the speed and pellet weight to see the power.</p>'; $('cSave').classList.add('hidden'); return; }
-  const e=fpe(fps,gr),st=status(e,type),lim=LIMITS[type];
-  out.innerHTML='<div class="result">'+e.toFixed(2)+' ft-lb</div><div class="muted">'+(e*J_PER_FTLB).toFixed(2)+' joules</div><p><span class="badge '+st.cls+'">'+st.text+'</span></p>'+
-    (lim?'<p class="muted">With this pellet, up to '+Math.floor(maxFps(lim,gr))+' fps stays under '+lim+' ft-lb.</p>':'')+
-    sanity(fps,gr).map(w=>'<div class="notice">'+esc(w)+'</div>').join('');
-  $('cSave').classList.toggle('hidden',data.guns.length===0);
-}
-['cFps','cGr','cType'].forEach(id=>{ $(id).addEventListener('input',calc); $(id).addEventListener('change',calc); });
-$('cSaveBtn').onclick=()=>{
-  const g=gunById($('cGun').value),fps=num($('cFps').value),gr=num($('cGr').value);
-  if(!g||fps==null||gr==null)return;
-  g.sessions.push({id:uid(),date:today(),pellet:g.pellet,weight:gr,shots:[fps],notes:'From calculator'});
-  if(save())alert('Reading saved to '+g.name+'.');else g.sessions.pop();
-};
-
-const FIELDS=[
-  ['name','Name / model *','e.g. BSA R10 Mk2'],
-  ['calibre','Calibre / bore','e.g. .177','calList'],
-  ['power','Power source','e.g. PCP','powerList'],
-  ['pellet','Pellet used','e.g. JSB Exact'],
-  ['pelletWeight','Pellet weight (grains)','e.g. 8.44'],
-  ['scope','Scope','e.g. Hawke Vantage 3-9x40'],
-  ['moderator','Moderator / silencer',''],
-  ['serial','Serial number',''],
-  ['notes','Other notes','',null,true]
-];
-const byDateDesc=(a,b)=>a.date<b.date?1:a.date>b.date?-1:0;
-function lastSession(g){return g.sessions.length?g.sessions.slice().sort(byDateDesc)[0]:null}
-
-function renderGuns() {
-  clearMap();const v=$('gunsView');
-  if(view==='form')return renderForm(v);
-  if(view==='gun'&&gunById(currentId))return renderGun(v);
-  view='list';
-  const items=data.guns.map(g=>{
-    const last=lastSession(g),s=last?stats(last,g.type):null;
-    return '<div class="list-item" data-open="'+esc(g.id)+'"><div class="gunhead">'+
-      (g.photos.length?'<img class="thumb" src="'+esc(g.photos[0])+'" alt="">':'')+
-      '<div><strong>'+esc(g.name)+'</strong><div class="muted">'+TYPE_SHORT[g.type]+(g.calibre?' · '+esc(g.calibre):'')+(g.photos.length>1?' · '+g.photos.length+' photos':'')+'</div></div></div>'+
-      (s?'<span class="badge '+s.status.cls+'">'+s.maxE.toFixed(2)+' ft-lb</span>':'<span class="muted">No readings</span>')+'</div>';
-  }).join('');
-  v.innerHTML='<div class="card"><button class="primary" id="addGun">+ Add a gun</button>'+(items||'<p class="muted">No guns yet. Tap "Add a gun" to start.</p>')+'</div>'+
-    '<div class="card"><h2>Backup</h2><p class="muted">Guns, photos, permissions, visits and letters are stored on this device. Export a backup regularly.</p><div class="actions"><button id="exportBtn">Export backup</button><button id="importBtn">Import backup</button><input type="file" id="importFile" accept=".json,application/json" class="hidden"></div></div>';
-  $('addGun').onclick=()=>{editId=null;view='form';renderGuns();window.scrollTo(0,0)};
-  v.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{currentId=el.dataset.open;view='gun';renderGuns();window.scrollTo(0,0)});
-  $('exportBtn').onclick=exportData;
-  $('importBtn').onclick=()=>$('importFile').click();
-  $('importFile').onchange=importData;
-}
-function renderGun(v) {
-  const g=gunById(currentId),ph=g.photos;
-  const photosHtml=ph.length?'<button type="button" class="photo-open" data-photo="0" aria-label="View photo full-screen"><img class="photo" src="'+esc(ph[0])+'" alt="Photo of '+esc(g.name)+'"></button>'+
-    (ph.length>1?'<div class="strip">'+ph.map((p,i)=>'<button type="button" data-photo="'+i+'" aria-label="View photo '+(i+1)+'"><img src="'+esc(p)+'" alt=""></button>').join('')+'</div>':''):'';
-  const rows=[['Type',TYPE_SHORT[g.type]+(LIMITS[g.type]?' ('+LIMITS[g.type]+' ft-lb limit)':'')]];
-  FIELDS.forEach(([k,label])=>{if(k==='name')return;let val=g[k];if(val===''||val==null)return;if(k==='pelletWeight')val=val+' grains';rows.push([label.replace(' *',''),val])});
-  const sessions=g.sessions.slice().sort(byDateDesc).map(s=>{
-    const st=stats(s,g.type);
-    return '<div class="session"><div class="session-head"><div><strong>'+ukDate(s.date)+'</strong><div class="muted">'+esc(s.pellet||'Pellet not recorded')+' · '+s.weight+' gr · '+st.n+' shot'+(st.n>1?'s':'')+'</div></div><span class="badge '+st.status.cls+'">'+st.maxE.toFixed(2)+' ft-lb</span></div>'+
-      '<div class="scroll"><table><tr><th>Avg fps</th><th>Min</th><th>Max</th><th>ES</th><th>SD</th></tr><tr><td>'+st.avg.toFixed(1)+'</td><td>'+st.min+'</td><td>'+st.max+'</td><td>'+st.es.toFixed(1)+'</td><td>'+st.sd.toFixed(1)+'</td></tr></table></div>'+
-      '<p class="muted">'+st.status.text+'. Shots (fps): '+s.shots.join(', ')+'</p>'+(s.notes?'<p class="muted">'+esc(s.notes)+'</p>':'')+'<button class="small danger" data-delsession="'+esc(s.id)+'">Delete reading</button></div>';
-  }).join('');
-  v.innerHTML='<div class="card"><div class="actions" style="margin-top:0"><button id="g_back">‹ Back to guns</button></div><h2 style="margin-top:14px">'+esc(g.name)+'</h2>'+photosHtml+
-    '<table class="details" style="margin-top:10px">'+rows.map(([a,b])=>'<tr><td>'+esc(a)+'</td><td>'+escBr(b)+'</td></tr>').join('')+'</table><div class="actions"><button id="g_edit">Edit gun</button><button class="danger" id="g_del">Delete gun</button></div></div>'+
-    '<div class="card"><h2>Add a chrono session</h2><div class="row"><div><label for="s_date">Date</label><input id="s_date" type="date" value="'+today()+'"></div><div><label for="s_weight">Pellet weight (grains)</label><input id="s_weight" inputmode="decimal" value="'+esc(g.pelletWeight)+'" placeholder="e.g. 8.44"></div></div>'+
-    '<label for="s_pellet">Pellet</label><input id="s_pellet" value="'+esc(g.pellet)+'" placeholder="e.g. JSB Exact"><label for="s_shots">Shot speeds (fps), separated by spaces or commas</label><textarea id="s_shots" placeholder="e.g. 788 791 790 786 792"></textarea><label for="s_notes">Notes</label><input id="s_notes" placeholder="e.g. After new seals"><div class="actions"><button class="primary" id="s_add">Save session</button></div></div>'+
-    '<div class="card"><h2>Readings</h2>'+(sessions||'<p class="muted">No readings yet.</p>')+'</div>';
-  v.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>openPhotoViewer(g.photos,+b.dataset.photo,'Photo of '+g.name));
-  $('g_back').onclick=()=>{view='list';renderGuns();window.scrollTo(0,0)};
-  $('g_edit').onclick=()=>{editId=g.id;view='form';renderGuns();window.scrollTo(0,0)};
-  $('g_del').onclick=()=>{
-    if(!confirm('Delete '+g.name+' and all its readings? This cannot be undone.'))return;
-    const i=data.guns.indexOf(g);data.guns.splice(i,1);
-    if(!save()){data.guns.splice(i,0,g);return}view='list';renderGuns();window.scrollTo(0,0);
-  };
-  v.querySelectorAll('[data-delsession]').forEach(b=>b.onclick=()=>{
-    if(!confirm('Delete this reading?'))return;
-    const i=g.sessions.findIndex(s=>s.id===b.dataset.delsession);if(i<0)return;
-    const [removed]=g.sessions.splice(i,1);if(!save())g.sessions.splice(i,0,removed);renderGuns();
-  });
-  $('s_add').onclick=()=>{
-    const w=num($('s_weight').value);if(w==null){alert('Enter the pellet weight in grains, e.g. 8.44');$('s_weight').focus();return}
-    const parts=$('s_shots').value.trim().split(/[\s,;]+/).filter(Boolean),shots=parts.map(num);
-    if(!parts.length||shots.some(x=>x==null)){alert('Enter the shot speeds as numbers, e.g. 788 791 790');$('s_shots').focus();return}
-    g.sessions.push({id:uid(),date:$('s_date').value||today(),pellet:$('s_pellet').value.trim(),weight:w,shots,notes:$('s_notes').value.trim()});
-    if(!save()){g.sessions.pop();return}renderGuns();
-  };
-}
-function renderForm(v) {
-  const g=editId?gunById(editId):null,val=k=>esc(g?g[k]:'');
-  let photos=g?g.photos.slice():[];
-  v.innerHTML='<div class="card"><h2>'+(g?'Edit gun':'Add a gun')+'</h2><label>Photos <span id="f_photoCount"></span></label><p id="f_photoNone" class="muted">No photos yet. The first photo is the main one shown in your list.</p><div id="f_photos" class="photo-grid"></div><div class="actions"><button type="button" id="f_photoTake">Take photo</button><button type="button" id="f_photoPick">Choose from gallery</button></div><input type="file" id="f_photoCam" accept="image/*" capture="environment" class="hidden"><input type="file" id="f_photoFile" accept="image/*" multiple class="hidden"><label for="f_type">Gun type</label><select id="f_type">'+Object.keys(LIMITS).map(t=>'<option value="'+t+'"'+(g&&g.type===t?' selected':'')+'>'+TYPE_SHORT[t]+(LIMITS[t]?' ('+LIMITS[t]+' ft-lb limit)':' (no limit check)')+'</option>').join('')+'</select>'+
-    FIELDS.map(([k,label,ph,list,area])=>'<label for="f_'+k+'">'+label+'</label>'+(area?'<textarea id="f_'+k+'" placeholder="'+ph+'">'+val(k)+'</textarea>':'<input id="f_'+k+'" value="'+val(k)+'" placeholder="'+ph+'"'+(list?' list="'+list+'"':'')+(k==='pelletWeight'?' inputmode="decimal"':'')+'>')).join('')+
-    '<datalist id="calList"><option value=".177 (4.5mm)"><option value=".22 (5.5mm)"><option value=".25 (6.35mm)"><option value=".30 (7.62mm)"></datalist><datalist id="powerList"><option value="Spring"><option value="Gas ram"><option value="PCP"><option value="CO2"><option value="Multi-pump"></datalist><div class="actions"><button class="primary" id="f_save">Save gun</button><button id="f_cancel">Cancel</button></div></div>';
-  const showPhotos=()=>{
-    const box=$('f_photos');
-    box.innerHTML=photos.map((p,i)=>'<div class="tile"><img src="'+esc(p)+'" alt="Photo '+(i+1)+'"><button type="button" class="rm" data-rm="'+i+'" aria-label="Remove photo '+(i+1)+'">✕</button>'+(i===0?'<span class="main-tag">Main</span>':'<button type="button" class="mk" data-mk="'+i+'">Make main</button>')+'</div>').join('');
-    $('f_photoNone').classList.toggle('hidden',photos.length>0);$('f_photoCount').textContent='('+photos.length+' of '+MAX_PHOTOS+')';
-    const full=photos.length>=MAX_PHOTOS;$('f_photoTake').disabled=full;$('f_photoPick').disabled=full;
-    box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{photos.splice(+b.dataset.rm,1);showPhotos()});
-    box.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{const [p]=photos.splice(+b.dataset.mk,1);photos.unshift(p);showPhotos()});
-    box.querySelectorAll('.tile img').forEach((im,i)=>im.onclick=()=>openPhotoViewer(photos,i,'Gun photo'));
-  };
-  showPhotos();
-  const onPick=async e=>{
-    const files=Array.from(e.target.files||[]);e.target.value='';if(!files.length)return;
-    const space=MAX_PHOTOS-photos.length;if(space<=0)return;
-    if(files.length>space)alert('You can add '+space+' more photo'+(space>1?'s':'')+'. Only the first '+space+' will be added.');
-    let failed=0;for(const f of files.slice(0,space)){try{photos.push(await resizePhoto(f))}catch(err){failed++}}
-    if(!$('f_photos'))return;if(failed)alert(failed+' photo'+(failed>1?'s':'')+' could not be read. Please try another one.');showPhotos();
-  };
-  $('f_photoCam').onchange=onPick;$('f_photoFile').onchange=onPick;
-  $('f_photoTake').onclick=()=>$('f_photoCam').click();$('f_photoPick').onclick=()=>$('f_photoFile').click();
-  $('f_cancel').onclick=()=>{view=g?'gun':'list';renderGuns();window.scrollTo(0,0)};
-  $('f_save').onclick=()=>{
-    const name=$('f_name').value.trim();if(!name){alert('Please enter a name for the gun.');$('f_name').focus();return}
-    const pwRaw=$('f_pelletWeight').value.trim(),pw=num(pwRaw);if(pwRaw&&pw==null){alert('Pellet weight must be a number in grains, e.g. 8.44');$('f_pelletWeight').focus();return}
-    const rec=g||{id:uid(),sessions:[],photos:[]},before=g?JSON.parse(JSON.stringify(g)):null;
-    rec.type=$('f_type').value;FIELDS.forEach(([k])=>rec[k]=$('f_'+k).value.trim());rec.name=name;rec.pelletWeight=pw??'';rec.photos=photos.slice();
-    if(!g)data.guns.push(rec);
-    if(!save(true)){if(g)Object.assign(g,before);else data.guns.pop();alert('There is not enough storage space on this device to save this. Try removing a photo or two, then save again.');return}
-    currentId=rec.id;view='gun';renderGuns();window.scrollTo(0,0);
-  };
-}
-
-function renderPerms() {
-  clearMap();const v=$('permsView');
-  if(permView==='form')return renderPermForm(v);
-  if(permView==='perm'&&permById(permId))return renderPerm(v);
-  permView='list';
-  const items=data.perms.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>{
-    const ex=expiryInfo(p.expiry);
-    return '<div class="list-item" data-perm="'+esc(p.id)+'"><div><strong>'+esc(p.name)+'</strong><div class="muted">'+[p.owner,p.postcode,p.area].filter(Boolean).map(esc).join(' · ')+'</div></div>'+(ex&&ex.cls!=='ok'?'<span class="badge '+ex.cls+'">'+ex.text+'</span>':'')+'</div>';
-  }).join('');
-  v.innerHTML='<div class="card"><button class="primary" id="addPerm">+ Add a permission</button>'+(items||'<p class="muted">No permissions yet. Tap "Add a permission" to record where you are allowed to shoot.</p>')+'</div><div class="card muted">Contact details are stored on this device only. Export backup under My Guns to save permissions, visits and letters.</div>';
-  $('addPerm').onclick=()=>{permEditId=null;permView='form';renderPerms();window.scrollTo(0,0)};
-  v.querySelectorAll('[data-perm]').forEach(el=>el.onclick=()=>{permId=el.dataset.perm;permView='perm';renderPerms();window.scrollTo(0,0)});
-}
-function renderPerm(v) {
-  const p=permById(permId),ex=expiryInfo(p.expiry),tel=s=>String(s||'').replace(/[^0-9+]/g,'');
-  const contact=[tel(p.phone)?'<a class="btn" href="tel:'+tel(p.phone)+'">Call '+esc(p.phone)+'</a>':'',tel(p.phone2)?'<a class="btn" href="tel:'+tel(p.phone2)+'">Call '+esc(p.phone2)+'</a>':'',p.email?'<a class="btn" href="mailto:'+esc(p.email)+'">Email</a>':''].join('');
-  const hasLoc=p.lat!=null||p.boundary.length>0,centre=p.lat!=null?[p.lat,p.lng]:(p.boundary.length?boundaryCentre(p.boundary):null);
-  const rows=[['Farmer / landowner',p.owner],['Phone',p.phone],['Mobile / second phone',p.phone2],['Email',p.email],['Address',p.address],['Postcode',p.postcode],['Area / acreage',p.area],['Quarry allowed',p.quarry],['Valid until',p.expiry?p.expiry:''],['Rules / restrictions',p.rules],['Other notes',p.notes]].filter(([,x])=>x);
-  v.innerHTML='<div class="card"><div class="actions" style="margin-top:0"><button id="p_back">‹ Back to permissions</button></div><h2 style="margin-top:14px">'+esc(p.name)+'</h2>'+(ex?'<p><span class="badge '+ex.cls+'">'+ex.text+'</span></p>':'')+(contact?'<div class="actions">'+contact+'</div>':'')+
-    (hasLoc?'<div id="permMap" class="map"></div>'+(p.boundary.length<3&&p.lat!=null?'<p class="muted">The pin shows the middle of the postcode area. Edit this permission to draw the land boundary.</p>':'')+'<div class="actions"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+centre[0].toFixed(6)+','+centre[1].toFixed(6)+'">Open in Google Maps</a></div>':'<p class="muted">Add a postcode or draw the boundary to see a map.</p>')+
-    '<table class="details" style="margin-top:10px">'+rows.map(([a,b])=>'<tr><td>'+esc(a)+'</td><td>'+(a==='Valid until'?ukDate(b):escBr(b))+'</td></tr>').join('')+'</table><div class="actions"><button id="p_edit">Edit permission</button><button class="danger" id="p_del">Delete permission</button><button id="p_visit">Record a visit here</button><button id="p_letter">Prepare a letter</button></div></div>';
-  if(hasLoc){
-    const m=makeMap($('permMap'),centre,15);
-    if(m){if(p.lat!=null)L.marker([p.lat,p.lng]).addTo(m);if(p.boundary.length>=3)L.polygon(p.boundary,AREA_STYLE).addTo(m);else if(p.boundary.length===2)L.polyline(p.boundary,AREA_STYLE).addTo(m);if(p.boundary.length>=2)m.fitBounds(p.boundary,{padding:[20,20],maxZoom:17})}
-  }
-  $('p_back').onclick=()=>{permView='list';renderPerms();window.scrollTo(0,0)};
-  $('p_edit').onclick=()=>{permEditId=p.id;permView='form';renderPerms();window.scrollTo(0,0)};
-  $('p_visit').onclick=()=>{showTab('visits');renderVisitForm(null,p.id)};
-  $('p_letter').onclick=()=>{showTab('visits');renderLetterForm(p.id)};
-  $('p_del').onclick=()=>{
-    if(!confirm('Delete the permission for '+p.name+'? This cannot be undone.'))return;
-    const i=data.perms.indexOf(p);data.perms.splice(i,1);if(!save()){data.perms.splice(i,0,p);return}
-    permView='list';renderPerms();window.scrollTo(0,0);
-  };
-}
-function renderPermForm(v) {
-  const p=permEditId?permById(permEditId):null;
-  let pLat=p?p.lat:null,pLng=p?p.lng:null,pBoundary=p?p.boundary.map(q=>q.slice()):[],lookedUpFor=p&&p.lat!=null?p.postcode:'';
-  v.innerHTML='<div class="card"><h2>'+(p?'Edit permission':'Add a permission')+'</h2>'+PERM_FIELDS.map(([k,label,ph,type,area])=>'<label for="p_'+k+'">'+label+'</label>'+(area?'<textarea id="p_'+k+'" placeholder="'+esc(ph)+'">'+esc(p?p[k]:'')+'</textarea>':'<input id="p_'+k+'" type="'+(type||'text')+'" value="'+esc(p?p[k]:'')+'" placeholder="'+esc(ph)+'"'+(type==='tel'?' inputmode="tel"':'')+(k==='postcode'?' autocapitalize="characters"':'')+'>')+(k==='postcode'?'<div class="actions"><button type="button" id="p_find">Find postcode on map</button></div><p id="p_findMsg" class="muted"></p>':'')).join('')+
-    '<label>Map and boundary</label><p class="muted">Tap the map at each corner of the land, in order around the edge. Three or more points make a shaded area.</p><div id="p_map" class="map"></div><div class="actions"><button type="button" class="small" id="p_undo">Undo last point</button><button type="button" class="small danger" id="p_clear">Clear boundary</button></div><p id="p_bcount" class="muted"></p><div class="actions"><button class="primary" id="p_save">Save permission</button><button id="p_cancel">Cancel</button></div></div>';
-  let start=[UK_CENTRE,5];if(pLat!=null)start=[[pLat,pLng],15];else if(pBoundary.length)start=[boundaryCentre(pBoundary),15];
-  const fm=makeMap($('p_map'),start[0],start[1]);let layer=null;
-  const draw=()=>{
-    const n=pBoundary.length;$('p_bcount').textContent=n?n+' boundary point'+(n>1?'s':'')+(n<3?' (add at least 3 for an area)':''):'No boundary drawn yet.';
-    if(!fm)return;layer.clearLayers();if(pLat!=null)L.marker([pLat,pLng]).addTo(layer);
-    if(n>=3)L.polygon(pBoundary,AREA_STYLE).addTo(layer);else if(n===2)L.polyline(pBoundary,AREA_STYLE).addTo(layer);
-    pBoundary.forEach(q=>L.circleMarker(q,{radius:5,color:'#fff',weight:2,fillColor:'#3fb6ff',fillOpacity:1}).addTo(layer));
-  };
-  if(fm){layer=L.layerGroup().addTo(fm);if(pBoundary.length>=2)fm.fitBounds(pBoundary,{padding:[20,20],maxZoom:17});fm.on('click',e=>{pBoundary.push([+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)]);draw()})}
-  draw();$('p_undo').onclick=()=>{pBoundary.pop();draw()};
-  $('p_clear').onclick=()=>{if(pBoundary.length&&!confirm('Clear the whole boundary?'))return;pBoundary=[];draw()};
-  $('p_find').onclick=async()=>{
-    const pc=$('p_postcode').value,msg=$('p_findMsg');if(!pc.trim()){msg.textContent='Enter a postcode first.';return}
-    msg.textContent='Looking up the postcode…';
-    try{const r=await lookupPostcode(pc);if(!$('p_postcode'))return;pLat=r.lat;pLng=r.lng;lookedUpFor=r.postcode;$('p_postcode').value=r.postcode;msg.textContent='Found. The pin shows the middle of the postcode area, which may be some distance from the land itself.';if(fm)fm.setView([pLat,pLng],15);draw()}
-    catch(err){if(!$('p_findMsg'))return;msg.textContent=err.message==='notfound'?'That postcode was not found. Check it and try again.':'Could not look up the postcode. Check your internet connection.'}
-  };
-  $('p_cancel').onclick=()=>{permView=p?'perm':'list';renderPerms();window.scrollTo(0,0)};
-  $('p_save').onclick=async()=>{
-    const name=$('p_name').value.trim();if(!name){alert('Please enter a name for this permission.');$('p_name').focus();return}
-    $('p_save').disabled=true;const pc=$('p_postcode').value.trim();
-    if(!pc){pLat=null;pLng=null}else if(normPc(pc)!==normPc(lookedUpFor)||pLat==null){
-      try{const r=await lookupPostcode(pc);pLat=r.lat;pLng=r.lng;lookedUpFor=r.postcode;if($('p_postcode'))$('p_postcode').value=r.postcode}
-      catch(err){if(normPc(pc)!==normPc(lookedUpFor)){pLat=null;pLng=null}}
-    }
-    if(!$('p_save'))return;
-    const rec=p||{id:uid()},before=p?JSON.parse(JSON.stringify(p)):null;
-    PERM_FIELDS.forEach(([k])=>rec[k]=$('p_'+k).value.trim());
-    rec.name=name;rec.lat=pLat;rec.lng=pLng;rec.boundary=pBoundary.map(q=>q.slice());
-    if(!p)data.perms.push(rec);
-    if(!save(true)){if(p)Object.assign(p,before);else data.perms.pop();$('p_save').disabled=false;alert('Could not save on this device. Storage may be full. Use Export backup to keep your data.');return}
-    permId=rec.id;permView='perm';renderPerms();window.scrollTo(0,0);
-  };
-}
-
-/* Visits and permission letters */
-function localDate() {
-  const d=new Date();
-  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-}
-function formatLocalDate(s) {
-  if(!s)return 'Not recorded';
-  const [date,time]=String(s).split('T'),parts=date.split('-');
-  return (parts.length===3?parts[2]+'/'+parts[1]+'/'+parts[0]:date)+(time?' '+time:'');
-}
-function featurePermissionSelect(selected='') {
-  return '<option value="">No linked permission</option>'+data.perms.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===selected?' selected':'')+'>'+esc(p.name)+(p.owner?' — '+esc(p.owner):'')+'</option>').join('');
-}
-function renderVisits() {
-  clearMap();const v=$('visitsView');
-  if(visitsView==='visitForm')return renderVisitForm(v);
-  if(visitsView==='letterForm')return renderLetterForm(v);
-  visitsView='list';
-  const visits=data.visits.slice().sort((a,b)=>String(b.arrival).localeCompare(String(a.arrival)));
-  const visitHtml=visits.map(x=>'<div class="session"><strong>'+esc(x.site||'Visit')+'</strong><div class="muted">'+esc(formatLocalDate(x.arrival))+(x.departure?' – '+esc(formatLocalDate(x.departure)):' · Departure not recorded')+'</div>'+
-    (x.permissionName?'<div class="muted">Permission: '+esc(x.permissionName)+'</div>':'')+(x.attendees?'<p>Others attending: '+esc(x.attendees)+'</p>':'')+
-    '<p class="muted">Landowner notification: '+esc(x.notice||'Not recorded')+'</p>'+(x.notes?'<p>'+esc(x.notes)+'</p>':'')+
-    '<div class="actions"><button class="small" data-edit-visit="'+esc(x.id)+'">Edit / add departure</button><button class="small danger" data-del-visit="'+esc(x.id)+'">Delete</button></div></div>').join('');
-  const letterHtml=data.letters.slice().sort((a,b)=>String(b.signedDate).localeCompare(String(a.signedDate))).map(r=>'<div class="session"><strong>'+esc(r.site)+' — '+esc(r.holder)+'</strong><div class="muted">Signed by '+esc(r.signer)+' · '+esc(formatLocalDate(r.signedDate))+'</div><div class="muted">Valid '+esc(formatLocalDate(r.startDate))+' to '+esc(formatLocalDate(r.endDate))+'</div><div class="actions"><button class="small" data-print-letter="'+esc(r.id)+'">Print / save PDF</button><button class="small danger" data-del-letter="'+esc(r.id)+'">Delete</button></div></div>').join('');
-  v.innerHTML='<div class="card"><h2>Visits &amp; Letters</h2><p class="muted">Records are stored in this app on this device and included in Export backup. Electronic signing records a drawn signature; it does not verify identity or send the letter.</p><div class="actions"><button class="primary" id="newVisit">+ Record a visit</button><button id="newLetter">Prepare permission letter</button><button id="printVisits">Print visit log</button></div></div>'+
-    '<div class="card"><h2>Visit log</h2>'+(visitHtml||'<p class="muted">No visits recorded yet.</p>')+'</div><div class="card"><h2>Permission letters</h2>'+(letterHtml||'<p class="muted">No signed letters saved yet.</p>')+'</div>';
-  $('newVisit').onclick=()=>{visitsView='visitForm';renderVisits()};
-  $('newLetter').onclick=()=>{visitsView='letterForm';renderVisits()};
-  $('printVisits').onclick=()=>printVisitLog();
-  v.querySelectorAll('[data-edit-visit]').forEach(b=>b.onclick=()=>{const r=data.visits.find(x=>x.id===b.dataset.editVisit);if(r){visitsView='visitForm';renderVisitForm(v,r)}});
-  v.querySelectorAll('[data-del-visit]').forEach(b=>b.onclick=()=>{
-    if(!confirm('Delete this visit record?'))return;const old=data.visits;data.visits=old.filter(x=>x.id!==b.dataset.delVisit);if(!save()){data.visits=old;return}renderVisits();
-  });
-  v.querySelectorAll('[data-print-letter]').forEach(b=>b.onclick=()=>{const r=data.letters.find(x=>x.id===b.dataset.printLetter);if(r)printLetter(r)});
-  v.querySelectorAll('[data-del-letter]').forEach(b=>b.onclick=()=>{
-    if(!confirm('Delete this saved letter?'))return;const old=data.letters;data.letters=old.filter(x=>x.id!==b.dataset.delLetter);if(!save()){data.letters=old;return}renderVisits();
-  });
-}
-function renderVisitForm(v,record=null,permissionId='') {
-  if(v && v.id==='visitsView'){} else {permissionId=record||'';record=null;v=$('visitsView')}
-  const p=data.perms.find(x=>x.id===(record?record.permissionId:permissionId));
-  v.innerHTML='<div class="card"><h2>'+(record?'Edit visit':'Record a shooting visit')+'</h2>'+
-    '<label for="v_permission">Link to a permission</label><select id="v_permission">'+featurePermissionSelect(record?record.permissionId:permissionId)+'</select>'+
-    '<div class="row"><div><label for="v_site">Property / farm *</label><input id="v_site" value="'+esc(record?record.site:(p?p.name:''))+'"></div><div><label for="v_holder">Permission holder *</label><input id="v_holder" value="'+esc(record?record.holder:'')+'"></div>'+
-    '<div><label for="v_arrival">Arrival *</label><input id="v_arrival" type="datetime-local" value="'+esc(record?record.arrival:'')+'"></div><div><label for="v_departure">Departure</label><input id="v_departure" type="datetime-local" value="'+esc(record?record.departure:'')+'"></div></div>'+
-    '<label for="v_attendees">Others attending</label><input id="v_attendees" value="'+esc(record?record.attendees:'')+'"><label for="v_notice">Landowner notification</label><select id="v_notice">'+['Not recorded','Notified','Not required under agreement','Not notified'].map(x=>'<option'+((record?record.notice:'Not recorded')===x?' selected':'')+'>'+x+'</option>').join('')+'</select>'+
-    '<label for="v_notes">Visit notes, incidents or follow-up</label><textarea id="v_notes">'+esc(record?record.notes:'')+'</textarea><div class="actions"><button class="primary" id="v_save">Save visit</button><button id="v_cancel">Cancel</button></div></div>';
-  $('v_permission').onchange=()=>{const q=data.perms.find(x=>x.id===$('v_permission').value);if(q)$('v_site').value=q.name};
-  $('v_cancel').onclick=()=>{visitsView='list';renderVisits()};
-  $('v_save').onclick=()=>{
-    const permissionId=$('v_permission').value,q=data.perms.find(x=>x.id===permissionId);
-    const rec={id:record?record.id:uid(),permissionId,permissionName:q?q.name:'',site:$('v_site').value.trim(),holder:$('v_holder').value.trim(),arrival:$('v_arrival').value,departure:$('v_departure').value,attendees:$('v_attendees').value.trim(),notice:$('v_notice').value,notes:$('v_notes').value.trim()};
-    if(!rec.site||!rec.holder||!rec.arrival){alert('Enter the property, permission holder and arrival time.');return}
-    if(rec.departure&&rec.departure<rec.arrival){alert('Departure cannot be before arrival.');return}
-    const old=data.visits;data.visits=[rec,...old.filter(x=>x.id!==rec.id)];
-    if(!save()){data.visits=old;return}visitsView='list';renderVisits();
-  };
-}
-function letterPrefill(p) {
-  return {
-    owner:p?.owner||'',capacity:'',holder:'',site:p?.name||'',
-    ownerContact:[p?.phone,p?.phone2,p?.email].filter(Boolean).join(' / '),
-    holderContact:'',address:[p?.address,p?.postcode].filter(Boolean).join(', '),
-    extent:p?.area||'',scope:p?.quarry?'Authorised quarry: '+p.quarry:'',
-    startDate:localDate(),endDate:p?.expiry||'',terms:p?.rules||''
-  };
-}
-function buildLetterText(p) {
-  return `LAND PERMISSION LETTER
-
-I, ${p.owner}, acting as ${p.capacity}, give ${p.holder} permission to undertake only the activity described below on the specified land, subject to the stated conditions.
-
-Property: ${p.site}
-Address or location: ${p.address}
-Land covered and exclusions: ${p.extent}
-
-Authorised activity and limits: ${p.scope}
-
-Permission period: ${formatLocalDate(p.startDate)} to ${formatLocalDate(p.endDate)}, inclusive.
-Access, notice and other conditions: ${p.terms}
+Permission period: ${date(r.startDate)} to ${date(r.endDate)}, inclusive.
+Access, notice and other conditions: ${r.terms}
 
 This letter records the landowner’s permission only. It does not grant rights outside the land described or replace any other authorisation required.
 
-Landowner contact: ${p.ownerContact||'Not supplied'}
-Permission holder contact: ${p.holderContact||'Not supplied'}`;
+Landowner contact: ${r.ownerContact||'Not supplied'}
+Permission holder contact: ${r.holderContact||'Not supplied'}`}
+function letterForm(pid=''){
+ const initial=prefill(by('perms',pid));
+ page('visits',card('Prepare a permission letter','<p>Choose an existing permission to update it, or create a new one. Nothing is saved until the letter is reviewed and signed.</p><form id="lf">'+select('lp','Permission',[['','Create a new permission'],...permitOpts().slice(1)],pid)+LF.map(([k,t,y])=>field('l_'+k,t,initial[k],y,!k.endsWith('Contact'))).join('')+acts('<button class="primary">Review letter</button>',btn('cancel','Cancel'))+'</form><section id="review" hidden></section>'));
+ const review=$('review');let snapshot=null;
+ function invalidate(){snapshot=null;review.hidden=true;review.replaceChildren()}
+ $('lf').oninput=invalidate;$('lp').onchange=()=>{invalidate();const f=prefill(by('perms',val('lp')));LF.forEach(([k])=>$('l_'+k).value=f[k])};click('cancel',visits);
+ $('lf').onsubmit=e=>{
+ e.preventDefault();const r={permissionId:val('lp')};LF.forEach(([k])=>r[k]=val('l_'+k));
+ if(LF.some(([k])=>!k.endsWith('Contact')&&!r[k])){alert('Complete all required fields.');return}
+ if(r.endDate<r.startDate){alert('End date precedes start date.');return}
+ snapshot={...r,text:wording(r)};review.hidden=false;
+ review.innerHTML='<h3>Review the exact wording</h3><pre>'+E(snapshot.text)+'</pre>'+btn('unsigned','Print unsigned letter')+'<form id="signForm">'+field('signer','Signer’s full name',r.owner,'text',true)+field('signed','Date signed',day(),'date',true)+'<p>Draw your signature below.</p><canvas class="sign" id="canvas" width="900" height="220" aria-label="Signature pad"></canvas>'+btn('wipe','Clear signature')+'<label><input id="consent" type="checkbox" required> I am the named landowner or authorised representative, have reviewed this wording and agree to sign it electronically.</label><p class="muted">This records the signature on this device; it does not verify identity or send the letter.</p><button class="primary">Save signed letter and permission</button></form>';
+ review.scrollIntoView({block:'start'});click('unsigned',()=>printLetter(snapshot));
+ const c=$('canvas'),ctx=c.getContext('2d');let ptr=null,ink=false,last=null;
+ function point(e){const b=c.getBoundingClientRect();return [(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height]}
+ c.onpointerdown=e=>{if(ptr!==null)return;ptr=e.pointerId;c.setPointerCapture(ptr);last=point(e)};
+ c.onpointermove=e=>{if(ptr!==e.pointerId)return;const q=point(e);if(q[0]===last[0]&&q[1]===last[1])return;ctx.strokeStyle='#111';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(...q);ctx.stroke();ink=true;last=q};
+ c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{if(ptr===e.pointerId)ptr=null};
+ click('wipe',()=>{ctx.clearRect(0,0,c.width,c.height);ink=false});
+ $('signForm').onsubmit=e=>{e.preventDefault();if(!snapshot||!ink||!val('signer')||!$('consent').checked){alert('Review the letter, enter the signer’s name, draw the signature and tick consent.');return}
+ const old=by('perms',snapshot.permissionId);
+ if(snapshot.permissionId&&!old){alert('Linked permission not found. Review the selection again.');return}
+ const p={...(old||{boundary:[],lat:null,lng:null}),id:old?.id||id(),name:snapshot.site,owner:snapshot.owner,capacity:snapshot.capacity,holder:snapshot.holder,ownerContact:snapshot.ownerContact,holderContact:snapshot.holderContact,address:snapshot.address,area:snapshot.extent,scope:snapshot.scope,startDate:snapshot.startDate,expiry:snapshot.endDate,rules:snapshot.terms};
+ const signed={...snapshot,id:id(),permissionId:p.id,signer:val('signer'),signedDate:val('signed'),signature:c.toDataURL('image/png')};
+ if(!save({...db,perms:up(db.perms,p),letters:[signed,...db.letters]}))return;
+ permDetail(p.id);message('Signed letter saved. Permission '+(old?'updated':'created')+' for '+p.name+'. Select “Record a visit here” to use it.');
+ };
+ };
 }
-function renderLetterForm(v,permissionId='') {
-  if(v && v.id==='visitsView'){} else {permissionId=v||'';v=$('visitsView')}
-  const p=data.perms.find(x=>x.id===permissionId)||null,initial=letterPrefill(p);
-  let snapshot=null,ink=false;
-  v.innerHTML='<div class="card"><h2>Prepare a permission letter</h2><p class="muted">Review and agree the wording with the landowner. This page does not send the letter or verify identity.</p>'+
-    '<label for="l_permission">Prefill from an existing permission</label><select id="l_permission">'+featurePermissionSelect(p?p.id:'')+'</select>'+
-    '<div class="row"><div><label for="l_owner">Landowner / representative *</label><input id="l_owner" value="'+esc(initial.owner)+'"></div><div><label for="l_capacity">Capacity *</label><input id="l_capacity" placeholder="Landowner or authorised representative" value="'+esc(initial.capacity)+'"></div>'+
-    '<div><label for="l_holder">Permission holder *</label><input id="l_holder" value="'+esc(initial.holder)+'"></div><div><label for="l_site">Property / farm *</label><input id="l_site" value="'+esc(initial.site)+'"></div>'+
-    '<div><label for="l_ownerContact">Landowner contact</label><input id="l_ownerContact" value="'+esc(initial.ownerContact)+'"></div><div><label for="l_holderContact">Permission holder contact</label><input id="l_holderContact" value="'+esc(initial.holderContact)+'"></div></div>'+
-    '<label for="l_address">Address / location *</label><input id="l_address" value="'+esc(initial.address)+'"><label for="l_extent">Land covered and exclusions *</label><textarea id="l_extent">'+esc(initial.extent)+'</textarea>'+
-    '<label for="l_scope">Authorised activity and limits *</label><textarea id="l_scope">'+esc(initial.scope)+'</textarea><div class="row"><div><label for="l_start">Valid from *</label><input id="l_start" type="date" value="'+esc(initial.startDate)+'"></div><div><label for="l_end">Valid until (inclusive) *</label><input id="l_end" type="date" value="'+esc(initial.endDate)+'"></div></div>'+
-    '<label for="l_terms">Access arrangements and conditions *</label><textarea id="l_terms">'+esc(initial.terms)+'</textarea><div class="actions"><button class="primary" id="l_review">Review letter</button><button id="l_cancel">Cancel</button></div>'+
-    '<div id="l_reviewBox" class="hidden"><h3>Review the exact letter wording</h3><pre id="l_preview"></pre><button id="l_unsigned">Print unsigned letter</button><h3>Electronic signature</h3>'+
-    '<label for="l_signer">Signer’s full name *</label><input id="l_signer"><label for="l_signedDate">Date signed *</label><input id="l_signedDate" type="date" value="'+localDate()+'">'+
-    '<label for="l_canvas">Draw signature with finger, pen or mouse</label><canvas id="l_canvas" class="signature-canvas" width="900" height="220"></canvas><button id="l_clear" type="button">Clear signature</button>'+
-    '<label><input id="l_consent" type="checkbox"> I am the named landowner or authorised representative, have reviewed the wording, and agree to sign electronically.</label><button class="primary" id="l_save">Save signed letter</button></div></div>';
-  $('l_permission').onchange=()=>{
-    const q=data.perms.find(x=>x.id===$('l_permission').value),z=letterPrefill(q);
-    for(const [id,key] of [['owner','owner'],['site','site'],['address','address'],['extent','extent'],['scope','scope'],['end','endDate'],['terms','terms'],['ownerContact','ownerContact']])$('l_'+id).value=z[key];
-  };
-  $('l_cancel').onclick=()=>{visitsView='list';renderVisits()};
-  const fieldIds=['owner','capacity','holder','site','ownerContact','holderContact','address','extent','scope','start','end','terms'];
-  fieldIds.forEach(id=>$('l_'+id).addEventListener('input',()=>{$('l_reviewBox').classList.add('hidden');snapshot=null}));
-  $('l_review').onclick=()=>{
-    const required=['owner','capacity','holder','site','address','extent','scope','start','end','terms'];
-    if(required.some(id=>!$('l_'+id).value.trim())){alert('Complete all required letter fields first.');return}
-    if($('l_end').value<$('l_start').value){alert('The end date is before the start date.');return}
-    const rec={
-      permissionId:$('l_permission').value,owner:$('l_owner').value.trim(),capacity:$('l_capacity').value.trim(),holder:$('l_holder').value.trim(),site:$('l_site').value.trim(),
-      ownerContact:$('l_ownerContact').value.trim(),holderContact:$('l_holderContact').value.trim(),address:$('l_address').value.trim(),extent:$('l_extent').value.trim(),
-      scope:$('l_scope').value.trim(),startDate:$('l_start').value,endDate:$('l_end').value,terms:$('l_terms').value.trim()
-    };
-    snapshot={...rec,text:buildLetterText(rec)};$('l_preview').textContent=snapshot.text;$('l_reviewBox').classList.remove('hidden');ink=false;
-    const canvas=$('l_canvas'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);let pointer=null;
-    const point=e=>{const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height]};
-    canvas.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;canvas.setPointerCapture(pointer);const[x,y]=point(e);ctx.strokeStyle='#111';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x,y);ink=true};
-    canvas.onpointermove=e=>{if(pointer===e.pointerId){const[x,y]=point(e);ctx.lineTo(x,y);ctx.stroke()}};
-    canvas.onpointerup=canvas.onpointercancel=e=>{if(pointer===e.pointerId)pointer=null};
-    $('l_clear').onclick=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ink=false};
-    $('l_unsigned').onclick=()=>printLetter({text:snapshot.text},true);
-    $('l_save').onclick=()=>{
-      if(!snapshot||!$('l_signer').value.trim()||!$('l_signedDate').value||!$('l_consent').checked||!ink){alert('Enter the signer’s name and date, draw a signature, and confirm consent.');return}
-      const saved={...snapshot,id:uid(),signer:$('l_signer').value.trim(),signedDate:$('l_signedDate').value,signature:canvas.toDataURL('image/png')};
-      const old=data.letters;data.letters=[saved,...old];
-      if(!save()){data.letters=old;return}
-      visitsView='list';renderVisits();alert('Signed letter saved. Print or save a PDF copy for each person.');
-    };
-  };
+function visitRows(v){return [['Property',v.site],['Permission',v.permissionName||'Not linked'],['Holder',v.holder],['Arrival',date(v.arrival)],['Departure',date(v.departure)||'Not recorded'],['Others attending',v.attendees],['Landowner notification',v.notice],['Quarry recorded',speciesText(v)||'Not recorded'],['Notes / incidents / follow-up',v.notes]]}
+function visits(){
+ page('visits',card('Visits & letters',acts(btn('newV','+ Record a visit','primary'),btn('newL','Prepare permission letter'),btn('printV','Print visit log')))+card('Visit log',sorted(db.visits,'arrival').map(v=>`<details class="entry"><summary>${E(v.site)} · ${E(date(v.arrival))}${speciesText(v)?' · '+E(speciesText(v)):''}</summary>${rows(visitRows(v))}${acts(action('editv',v.id,'Edit / add departure'),action('delv',v.id,'Delete visit'))}</details>`).join('')||'No visits recorded.')+card('Permission letters',sorted(db.letters,'signedDate').map(r=>letterEntry(r)+acts(action('dell',r.id,'Delete letter for '+r.site))).join('')||'No signed letters saved.'));
+ click('newV',()=>visitForm());click('newL',()=>letterForm());click('printV',()=>{if(!db.visits.length){alert('No visits recorded.');return}printHTML('<h1>Visit log</h1>'+sorted(db.visits,'arrival').map(v=>'<article>'+rows(visitRows(v))+'</article>').join(''))});
+ bind('editv',i=>visitForm(i));bind('delv',i=>remove('visits',i,'this visit',visits));bind('dell',i=>remove('letters',i,'this signed letter (the permission will remain)',visits));bindLetterPrint();
 }
-function printLetter(r,unsigned=false) {
-  const area=$('printArea');area.replaceChildren();
-  const h=document.createElement('h1');h.textContent='Land permission letter';area.appendChild(h);
-  const pre=document.createElement('pre');pre.textContent=r.text||'';area.appendChild(pre);
-  if(!unsigned&&r.signature){
-    const p=document.createElement('p');p.textContent='Electronically signed by '+(r.signer||'')+' on '+formatLocalDate(r.signedDate)+'.';area.appendChild(p);
-    const img=document.createElement('img');img.alt='Saved signature';img.src=r.signature;area.appendChild(img);
-  }else{
-    const p=document.createElement('p');p.style.marginTop='45px';p.textContent='Landowner / representative signature: ______________________________';area.appendChild(p);
-    const q=document.createElement('p');q.textContent='Printed name: ______________________________    Date: ______________';area.appendChild(q);
-  }
-  if(!unsigned&&r.id){const q=document.createElement('p');q.textContent='Record reference: '+r.id;area.appendChild(q)}
-  const img=area.querySelector('img');if(img&&!img.complete)img.onload=()=>window.print();else window.print();
+function visitForm(i=null,pid=''){
+ const v=by('visits',i)||{},linked=v.permissionId||pid,p=by('perms',linked),choices=permitOpts();
+ if(linked&&!p)choices.push([linked,(v.permissionName||'Historical permission')+' (no longer in Permissions)']);
+ page('visits',card(i?'Edit visit':'Record a visit','<form id="vf">'+select('vp','Link to permission',choices,linked)+'<pre class="muted" id="terms"></pre><div class="row">'+field('site','Property / farm',v.site??p?.name,'text',true)+field('holder','Permission holder',v.holder??p?.holder,'text',true)+field('arr','Arrival',v.arrival,'datetime-local',true)+field('dep','Departure',v.departure,'datetime-local')+'</div>'+field('att','Others attending',v.attendees)+select('notice','Landowner notification',NOTICES.map(s=>[s,s]),v.notice||NOTICES[0])+'<details class="entry" id="picker"><summary id="summary">Quarry recorded</summary><p class="muted">Tick any that apply, or leave blank. The list records species; it does not grant permission.</p>'+SPECIES.map((s,j)=>`<label><input type="checkbox" name="species" value="${j}" ${(v.species||[]).includes(s)?'checked':''}> ${E(s)}</label>`).join('')+'<div id="otherWrap">'+field('other','Other species name',v.otherSpecies)+'</div></details>'+field('notes','Visit notes, incidents or follow-up',v.notes,'area')+acts('<button class="primary">Save visit</button>',btn('cancel','Cancel'))+'</form>'));
+ const chosen=()=>Array.from($('vf').querySelectorAll('[name=species]:checked'),c=>SPECIES[+c.value]);
+ function refresh(){const a=chosen();$('otherWrap').hidden=!a.includes(OTHER);$('summary').textContent='Quarry recorded: '+(a.length?a.map(s=>s===OTHER?'Other':s).join(', '):'none selected')}
+ $('picker').onchange=refresh;refresh();
+ function terms(q){$('terms').textContent=q?['Permission dates: '+(date(q.startDate)||'not recorded')+' to '+(date(q.expiry)||'not recorded'),q.area?'Land and exclusions: '+q.area:'',q.scope?'Authorised activity and limits: '+q.scope:'',q.quarry?'Quarry noted on permission: '+q.quarry:'',q.rules?'Access and conditions: '+q.rules:''].filter(Boolean).join('\n'):''}
+ terms(p);$('vp').onchange=()=>{const q=by('perms',val('vp'));terms(q);if(q){$('site').value=q.name;$('holder').value=q.holder||''}};
+ click('cancel',visits);
+ $('vf').onsubmit=e=>{e.preventDefault();const permissionId=val('vp'),q=by('perms',permissionId),species=chosen(),otherSpecies=species.includes(OTHER)?val('other'):'';
+ if(species.includes(OTHER)&&!otherSpecies){$('picker').open=true;$('other').focus();alert('Enter the other species name or untick Other.');return}
+ const r={...v,id:v.id||id(),permissionId,permissionName:q?.name||(permissionId===v.permissionId?v.permissionName:'')||'',site:val('site'),holder:val('holder'),arrival:val('arr'),departure:val('dep'),attendees:val('att'),notice:val('notice'),notes:val('notes'),species,otherSpecies};
+ if(!r.site||!r.holder){alert('Enter the property and holder.');return}
+ if(r.departure&&r.departure<r.arrival){alert('Departure cannot be before arrival.');return}
+ if(put('visits',r)){visits();message('Visit saved for '+r.site+'.')}
+ };
 }
-function printVisitLog() {
-  if(!data.visits.length){alert('No visits recorded yet.');return}
-  const area=$('printArea');area.replaceChildren();
-  const h=document.createElement('h1');h.textContent='Shooting visit log';area.appendChild(h);
-  data.visits.slice().sort((a,b)=>String(b.arrival).localeCompare(String(a.arrival))).forEach(v=>{
-    const pre=document.createElement('pre');
-    pre.textContent=`Property: ${v.site}
-Permission holder: ${v.holder}
-Arrival: ${formatLocalDate(v.arrival)}
-Departure: ${v.departure?formatLocalDate(v.departure):'Not recorded'}
-Others attending: ${v.attendees||'Not recorded'}
-Landowner notification: ${v.notice||'Not recorded'}
-Notes / incidents / follow-up: ${v.notes||'None recorded'}
-Permission: ${v.permissionName||'Not linked'}`;
-    area.appendChild(pre);area.appendChild(document.createElement('hr'));
-  });
-  window.print();
-}
-
-function exportData() {
-  const payload={app:'airgunlog',version:4,exported:new Date().toISOString(),guns:data.guns,perms:data.perms,visits:data.visits,letters:data.letters};
-  const blob=new Blob([JSON.stringify(payload,null,1)],{type:'application/json'}),a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download='airgun-log-backup-'+today()+'.json';document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
-}
-function importData(e) {
-  const f=e.target.files[0];e.target.value='';if(!f)return;
-  const r=new FileReader();
-  r.onload=()=>{
-    let d=null;try{d=cleanData(JSON.parse(r.result))}catch(_){}
-    if(!d){alert('That file is not a valid backup.');return}
-    if(!confirm('Replace everything on this device with this backup? It has '+d.guns.length+' gun(s), '+d.perms.length+' permission(s), '+d.visits.length+' visit(s), and '+d.letters.length+' letter(s).'))return;
-    const old=data;data=d;if(!save()){data=old;return}
-    alert('Backup imported.');view='list';permView='list';visitsView='list';renderGuns();
-  };
-  r.onerror=()=>alert('That file could not be read.');
-  r.readAsText(f);
-}
-
-calc();
+const tabs=[['home','Home',home],['calc','Calculator',calculator],['guns','My Guns',guns],['perms','Permissions',perms],['visits','Visits & Letters',visits]];
+for(const [key,title,fn] of tabs){const b=document.createElement('button');b.type='button';b.dataset.tab=key;b.textContent=title;b.onclick=fn;$('nav').append(b)}
+home();
 </script>
 </body>
 </html>
